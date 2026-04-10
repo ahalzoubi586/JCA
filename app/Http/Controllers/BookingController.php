@@ -1,0 +1,83 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Actions\Booking\BookTripAction;
+use App\Actions\Booking\ConfirmBookingAction;
+use App\Actions\Booking\CancelBookingAction;
+use App\Actions\Rating\RateUserAction;
+use App\Http\Requests\StoreBookingRequest;
+use App\Http\Resources\BookingResource;
+use App\Models\Booking;
+use App\Models\Trip;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class BookingController extends Controller
+{
+    public function myBookings(): Response
+    {
+        return Inertia::render('Bookings/Index', [
+            'bookings' => BookingResource::collection(
+                Booking::where('passenger_id', Auth::id())
+                    ->with(['trip.driver', 'trip.vehicle', 'waypoint', 'driverRating'])
+                    ->latest()
+                    ->paginate(10)
+            ),
+        ]);
+    }
+
+    public function store(StoreBookingRequest $request, Trip $trip, BookTripAction $action)
+    {
+        $booking = $action->execute($trip, Auth::user(), $request->validated());
+
+        if (in_array($request->payment_method, ['cliq', 'zaincash'])) {
+            return redirect()->route('bookings.payment', $booking)
+                ->with('success', 'تم تسجيل طلبك! يرجى إتمام الدفع.');
+        }
+
+        return redirect()->route('my-bookings')
+            ->with('success', '✅ تم إرسال طلب الحجز! سيؤكده السائق قريباً.');
+    }
+
+    public function confirm(Booking $booking, ConfirmBookingAction $action)
+    {
+        $this->authorize('confirm', $booking);
+        $action->execute($booking, Auth::user());
+
+        return back()->with('success', '✅ تم تأكيد الحجز وإشعار الراكب!');
+    }
+
+    public function cancel(Booking $booking, Request $request, CancelBookingAction $action)
+    {
+        $this->authorize('cancel', $booking);
+
+        $request->validate(['reason' => 'nullable|string|max:200']);
+        $action->execute($booking, Auth::user(), $request->reason);
+
+        return back()->with('success', 'تم إلغاء الحجز.');
+    }
+
+    public function rate(Booking $booking, Request $request, RateUserAction $action)
+    {
+        $request->validate([
+            'rating'  => 'required|integer|between:1,5',
+            'comment' => 'nullable|string|max:500',
+        ]);
+
+        $action->execute($booking, Auth::user(), $request->rating, $request->comment);
+
+        return back()->with('success', 'شكراً على تقييمك! ⭐');
+    }
+
+    public function payment(Booking $booking): Response
+    {
+        abort_unless($booking->passenger_id === Auth::id(), 403);
+
+        return Inertia::render('Bookings/Payment', [
+            'booking' => new BookingResource($booking->load('trip.driver')),
+        ]);
+    }
+}

@@ -1,0 +1,111 @@
+name: Bookings
+description: |-
+
+  APIs for managing trip bookings.
+endpoints:
+  -
+    custom: []
+    httpMethods:
+      - POST
+    uri: 'api/trips/{trip_id}/book'
+    metadata:
+      custom: []
+      groupName: Bookings
+      groupDescription: |-
+
+        APIs for managing trip bookings.
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'Book a Trip'
+      description: 'Request booking seats on a specific trip.'
+      authenticated: false
+      deprecated: false
+    headers:
+      Content-Type: application/json
+      Accept: application/json
+    urlParameters:
+      trip_id:
+        custom: []
+        name: trip_id
+        description: 'The ID of the trip.'
+        required: true
+        example: 1
+        type: integer
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      trip_id: 1
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters:
+      seats_count:
+        custom: []
+        name: seats_count
+        description: 'Number of requested seats.'
+        required: true
+        example: 1
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      payment_method:
+        custom: []
+        name: payment_method
+        description: 'Payment method (cash, cliq, zaincash).'
+        required: true
+        example: cash
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      waypoint_id:
+        custom: []
+        name: waypoint_id
+        description: 'nullable Optional waypoint ID for pickup/dropoff matching.'
+        required: false
+        example: null
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: true
+        deprecated: false
+    cleanBodyParameters:
+      seats_count: 1
+      payment_method: cash
+      waypoint_id: null
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 201
+        content: |-
+          {
+             "message": "Booking submitted successfully.",
+             "data": {
+                "id": 15,
+                "status": "pending"
+             }
+          }
+        headers: []
+        description: ''
+      -
+        custom: []
+        status: 422
+        content: |-
+          {
+             "message": "The given data was invalid.",
+             "errors": {
+                "seats_count": ["المقاعد المتاحة (2) أقل مما طلبت."]
+             }
+          }
+        headers: []
+        description: ''
+    responseFields: []
+    auth: []
+    controller: null
+    method: null
+    route: null

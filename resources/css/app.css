@@ -1,0 +1,118 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─── Base RTL & Typography ─────────────────────────────────────── */
+@layer base {
+    html {
+        direction: rtl;
+        scroll-behavior: smooth;
+    }
+
+    body {
+        @apply bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100;
+        font-feature-settings: "kern" 1;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Scrollbar styling */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { @apply bg-gray-100 dark:bg-gray-900; }
+    ::-webkit-scrollbar-thumb { @apply bg-gray-300 dark:bg-gray-700 rounded-full; }
+    ::-webkit-scrollbar-thumb:hover { @apply bg-violet-400; }
+
+    /* Focus ring */
+    *:focus-visible {
+        @apply outline-none ring-2 ring-violet-500 ring-offset-2 dark:ring-offset-gray-900;
+    }
+
+    /* Form inputs RTL */
+    input, select, textarea {
+        direction: rtl;
+        text-align: right;
+    }
+}
+
+/* ─── Component Utilities ───────────────────────────────────────── */
+@layer components {
+    /* Glass card effect */
+    .glass {
+        @apply bg-white/80 dark:bg-gray-800/80 backdrop-blur-md border border-white/20 dark:border-gray-700/50;
+    }
+
+    /* Gradient text */
+    .gradient-text {
+        @apply bg-gradient-to-r from-violet-600 to-indigo-500 bg-clip-text text-transparent;
+    }
+
+    /* Primary button */
+    .btn-primary {
+        @apply bg-violet-600 hover:bg-violet-700 active:bg-violet-800 text-white font-bold px-6 py-2.5 rounded-xl transition-all duration-200 shadow-sm hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed;
+    }
+
+    /* Secondary button */
+    .btn-secondary {
+        @apply bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 font-bold px-6 py-2.5 rounded-xl transition-all duration-200;
+    }
+
+    /* Danger button */
+    .btn-danger {
+        @apply bg-rose-500 hover:bg-rose-600 text-white font-bold px-6 py-2.5 rounded-xl transition-all duration-200;
+    }
+
+    /* Card */
+    .card {
+        @apply bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm;
+    }
+
+    /* Input field */
+    .input {
+        @apply w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 transition placeholder-gray-400;
+    }
+
+    /* Badge */
+    .badge {
+        @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold;
+    }
+
+    /* Page section */
+    .page-section {
+        @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8;
+    }
+}
+
+/* ─── Animations ─────────────────────────────────────────────────── */
+@layer utilities {
+    .animate-slide-in {
+        animation: slideIn 0.3s ease-out;
+    }
+    .animate-fade-in {
+        animation: fadeIn 0.2s ease-out;
+    }
+    .animate-bounce-in {
+        animation: bounceIn 0.4s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+    }
+}
+
+@keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to   { transform: translateX(0);    opacity: 1; }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes bounceIn {
+    0%   { transform: scale(0.5); opacity: 0; }
+    80%  { transform: scale(1.05); }
+    100% { transform: scale(1);   opacity: 1; }
+}
+
+/* ─── Inertia Progress bar ───────────────────────────────────────── */
+#nprogress .bar {
+    @apply bg-violet-500;
+    height: 3px;
+}

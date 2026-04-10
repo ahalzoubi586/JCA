@@ -1,0 +1,284 @@
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { useEffect, useRef, useState } from 'react';
+
+export default function Show({ trip: tripData, userBooking, messages: initialMessages }) {
+    const { auth } = usePage().props;
+    const trip = tripData.data || tripData;
+    const booking = userBooking ? (userBooking.data || userBooking) : null;
+    
+    // Booking Form
+    const { data, setData, post, processing, errors, delete: destroy } = useForm({
+        seats_count: 1,
+        waypoint_id: '',
+        payment_method: 'cash',
+    });
+
+    // Chat Form & State
+    const [messages, setMessages] = useState(initialMessages || []);
+    const [chatInput, setChatInput] = useState('');
+    const chatBoxRef = useRef(null);
+
+    // Map Effect
+    useEffect(() => {
+        if (!window.L) return;
+        const mapEl = document.getElementById('trip-map');
+        if (!mapEl || mapEl._leaflet_id) return; // Prevent re-initialization
+
+        const map = L.map('trip-map', { zoomControl: true, scrollWheelZoom: false });
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+
+        const fromLatLng = [trip.from_lat, trip.from_lng];
+        const toLatLng = [trip.to_lat, trip.to_lng];
+
+        const fromIcon = L.divIcon({ html: '<div class="w-4 h-4 rounded-full bg-violet-500 border-2 border-white shadow-lg shadow-violet-500/50"></div>', iconSize: [16,16] });
+        const toIcon = L.divIcon({ html: '<div class="w-4 h-4 rounded bg-indigo-500 border-2 border-white shadow-lg shadow-indigo-500/50"></div>', iconSize: [16,16] });
+
+        L.marker(fromLatLng, { icon: fromIcon }).addTo(map).bindPopup(trip.from_name);
+        L.marker(toLatLng, { icon: toIcon }).addTo(map).bindPopup(trip.to_name);
+
+        if (trip.waypoints && trip.waypoints.length > 0) {
+            trip.waypoints.forEach((wp, index) => {
+                const wpIcon = L.divIcon({ html: '<div class="w-3 h-3 rounded-full bg-amber-400 border-2 border-white shadow"></div>', iconSize: [12,12] });
+                L.marker([wp.lat, wp.lng], { icon: wpIcon }).addTo(map).bindPopup(wp.name);
+            });
+        }
+
+        const line = L.polyline([fromLatLng, toLatLng], { color: '#7c3aed', weight: 3, dashArray: '8,4', opacity: 0.8 }).addTo(map);
+        map.fitBounds(line.getBounds(), { padding: [30, 30] });
+
+        return () => {
+            map.remove();
+        };
+    }, [trip]);
+
+    // Echo Chat Subscription
+    useEffect(() => {
+        if (chatBoxRef.current) {
+            chatBoxRef.current.scrollTop = chatBoxRef.current.scrollHeight;
+        }
+
+        if (window.Echo && auth.user && (booking || trip.driver.id === auth.user.id)) {
+            const channel = window.Echo.private(`trip.${trip.id}`);
+            channel.listen('MessageSent', (e) => {
+                if (e.user.id !== auth.user.id) {
+                    setMessages(prev => [...prev, {
+                        ...e,
+                        sender_id: e.user.id,
+                        sender: e.user,
+                        created_at: new Date().toISOString(),
+                        time_formatted: e.time
+                    }]);
+                }
+            });
+
+            return () => {
+                channel.stopListening('MessageSent');
+            };
+        }
+    }, [trip.id, auth.user, booking]);
+
+    // Send Message
+    const sendMessage = async (e) => {
+        e.preventDefault();
+        if (!chatInput.trim()) return;
+
+        const body = chatInput;
+        setChatInput('');
+
+        const tempMsg = {
+            id: Date.now(),
+            body: body,
+            sender_id: auth.user.id,
+            sender: auth.user,
+            created_at: new Date().toISOString(),
+            time_formatted: new Date().toLocaleTimeString('ar-JO', { hour: '2-digit', minute:'2-digit' })
+        };
+        
+        setMessages(prev => [...prev, tempMsg]);
+        setTimeout(() => chatBoxRef.current.scrollTop = chatBoxRef.current.scrollHeight, 100);
+
+        try {
+            await fetch(`/trips/${trip.id}/messages`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({ body })
+            });
+        } catch (error) {
+            console.error('Failed to send message', error);
+        }
+    };
+
+    // Form Submissions
+    const submitBooking = (e) => {
+        e.preventDefault();
+        post(route('bookings.store', trip.id));
+    };
+
+    const cancelBooking = (e) => {
+        e.preventDefault();
+        if (confirm('هل أنت متأكد من إلغاء الحجز؟')) {
+            destroy(route('bookings.cancel', booking.id));
+        }
+    };
+
+    const isDriver = auth.user?.id === trip.driver.id;
+    const isPassengerActive = booking && ['pending', 'confirmed'].includes(booking.status);
+
+    const pricePerSeat = Number(trip.price_per_seat);
+    const totalPrice = (data.seats_count * pricePerSeat).toFixed(2);
+
+    return (
+        <AuthenticatedLayout header={<h2 className="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200">تفاصيل الرحلة</h2>}>
+            <Head title={`${trip.from_name} إلى ${trip.to_name}`} />
+            
+            <div className="max-w-5xl mx-auto px-4 py-10">
+                <div className="grid lg:grid-cols-3 gap-8">
+                    {/* Main Info */}
+                    <div className="lg:col-span-2 space-y-6">
+                        <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow border dark:border-gray-700">
+                            <div className="flex items-start justify-between gap-4 mb-6">
+                                <div>
+                                    <div className="flex items-center gap-2 mb-3">
+                                        {trip.is_women_only && <span className="bg-pink-100 text-pink-800 dark:bg-pink-900/30 dark:text-pink-300 text-xs px-2 py-1 rounded">👩 للسيدات فقط</span>}
+                                        <span className={`text-xs px-2 py-1 rounded text-white ${trip.status === 'active' ? 'bg-emerald-500' : trip.status === 'full' ? 'bg-amber-500' : 'bg-gray-500'}`}>
+                                            {trip.status_label || trip.status}
+                                        </span>
+                                    </div>
+                                    <h1 className="text-2xl font-extrabold text-gray-900 dark:text-white">{trip.from_name}</h1>
+                                    <div className="flex items-center gap-2 my-2 text-gray-500 dark:text-gray-400 text-sm">
+                                        ↓
+                                    </div>
+                                    <h2 className="text-xl font-bold text-gray-700 dark:text-gray-300">{trip.to_name}</h2>
+                                </div>
+                                <div className="text-left flex-shrink-0">
+                                    <div className="text-3xl font-black text-violet-600 dark:text-violet-400">{trip.price_per_seat}</div>
+                                    <div className="text-xs text-gray-500">د.أ / مقعد</div>
+                                </div>
+                            </div>
+                            
+                            <div id="trip-map" className="h-64 rounded-xl z-0 mb-6 border dark:border-gray-600 relative"></div>
+                        </div>
+
+                        {/* Chat Box */}
+                        {auth.user && (isPassengerActive || isDriver) && (
+                            <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow border dark:border-gray-700">
+                                <h3 className="font-bold text-gray-900 dark:text-white mb-4">💬 شات الرحلة</h3>
+                                <div ref={chatBoxRef} className="h-64 overflow-y-auto space-y-3 mb-4 p-2 bg-gray-50 dark:bg-gray-900 rounded-lg">
+                                    {messages.map(msg => {
+                                        const isMine = msg.sender_id === auth.user.id;
+                                        return (
+                                            <div key={msg.id || Math.random()} className={`flex ${isMine ? 'justify-end' : 'justify-start'} items-end gap-2`}>
+                                                {!isMine && <img src={msg.sender.avatar_url || 'https://ui-avatars.com/api/?name=User'} className="w-7 h-7 rounded-lg object-cover" alt="Avatar"/>}
+                                                <div>
+                                                    {!isMine && <p className="text-xs text-gray-500 mb-1">{msg.sender.name}</p>}
+                                                    <div className={`px-3 py-2 rounded-xl text-sm max-w-xs ${isMine ? 'bg-violet-600 text-white rounded-br-none' : 'bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 rounded-bl-none'}`}>
+                                                        {msg.body}
+                                                    </div>
+                                                    <p className={`text-[10px] text-gray-500 mt-1 ${isMine ? 'text-left' : 'text-right'}`}>
+                                                        {msg.time_formatted || new Date(msg.created_at).toLocaleTimeString('ar-JO', {hour:'2-digit', minute:'2-digit'})}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                                <form onSubmit={sendMessage} className="flex gap-3">
+                                    <input type="text" value={chatInput} onChange={e => setChatInput(e.target.value)} placeholder="اكتب رسالة..." className="flex-1 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:ring-violet-500" required />
+                                    <button type="submit" className="px-4 py-2 bg-violet-600 text-white flex-shrink-0 cursor-pointer rounded">إرسال</button>
+                                </form>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Sidebar */}
+                    <div className="space-y-6">
+                        {/* Driver Card */}
+                        <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow border dark:border-gray-700">
+                            <h3 className="text-sm text-gray-500 dark:text-gray-400 mb-4">السائق</h3>
+                            <div className="flex items-center gap-3">
+                                <img src={trip.driver.avatar_url} className="w-14 h-14 rounded-2xl object-cover border border-gray-200 dark:border-gray-600" alt="Driver" />
+                                <div>
+                                    <p className="font-bold text-gray-900 dark:text-white">{trip.driver.name}</p>
+                                    <p className="text-xs text-amber-500 font-bold mt-1">★ {trip.driver.rating_avg} ({trip.driver.rating_count})</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Booking Card */}
+                        {auth.user ? (
+                            isDriver ? (
+                                <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow border dark:border-gray-700 text-center">
+                                    <p className="text-gray-500 dark:text-gray-400 mb-4">أنت سائق هذه الرحلة</p>
+                                    {/* Action Links here later */}
+                                </div>
+                            ) : booking ? (
+                                <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow border dark:border-gray-700 text-center">
+                                    <div className="text-3xl mb-3">{booking.status === 'confirmed' ? '✅' : '⏳'}</div>
+                                    <p className="font-bold text-gray-900 dark:text-white mb-2">{booking.status_label || booking.status}</p>
+                                    <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">حجزك: {booking.seats_count} مقعد • {booking.total_price} د.أ</p>
+                                    {isPassengerActive && (
+                                        <button onClick={cancelBooking} className="w-full text-center text-sm px-4 py-2 bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400 rounded-lg hover:bg-rose-200 transition-colors">
+                                            إلغاء الحجز
+                                        </button>
+                                    )}
+                                </div>
+                            ) : trip.status === 'active' && trip.remaining_seats > 0 ? (
+                                <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow border dark:border-gray-700">
+                                    <h3 className="font-bold text-gray-900 dark:text-white mb-4">احجز مقعدك</h3>
+                                    <form onSubmit={submitBooking} className="space-y-4">
+                                        <div>
+                                            <label className="block text-sm text-gray-700 dark:text-gray-300 font-medium mb-1">المقاعد</label>
+                                            <select value={data.seats_count} onChange={e => setData('seats_count', e.target.value)} className="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:ring-violet-500">
+                                                {[...Array(Math.min(3, trip.remaining_seats)).keys()].map(i => (
+                                                    <option key={i+1} value={i+1}>{i+1} مقعد</option>
+                                                ))}
+                                            </select>
+                                            {errors.seats_count && <p className="text-xs text-red-500 mt-1">{errors.seats_count}</p>}
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-sm text-gray-700 dark:text-gray-300 font-medium mb-1">الدفع</label>
+                                            <div className="grid grid-cols-3 gap-2">
+                                                {['cash', 'cliq', 'zaincash'].map(method => (
+                                                    <label key={method} className={`cursor-pointer rounded-lg border p-2 text-center transition-all ${data.payment_method === method ? 'border-violet-500 bg-violet-50 dark:bg-violet-900/20 text-violet-700 dark:text-violet-300' : 'border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400'}`}>
+                                                        <input type="radio" className="hidden" checked={data.payment_method === method} onChange={() => setData('payment_method', method)} value={method} />
+                                                        <span className="block text-xs font-bold mt-1 uppercase">{method}</span>
+                                                    </label>
+                                                ))}
+                                            </div>
+                                        </div>
+
+                                        <div className="p-3 bg-violet-50 dark:bg-violet-900/10 rounded-lg text-center">
+                                            <p className="text-xs text-gray-500 border-gray-100">المجموع</p>
+                                            <p className="text-2xl font-black text-violet-600 dark:text-violet-400">{totalPrice} د.أ</p>
+                                        </div>
+
+                                        <button disabled={processing} type="submit" className="w-full text-center px-4 py-3 bg-violet-600 text-white rounded-lg hover:bg-violet-700 disabled:opacity-50">
+                                            تأكيد الحجز
+                                        </button>
+                                    </form>
+                                </div>
+                            ) : (
+                                <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow border dark:border-gray-700 text-center">
+                                    <p className="text-gray-500 dark:text-gray-400">هذه الرحلة ممتلئة أو غير متاحة.</p>
+                                </div>
+                            )
+                        ) : (
+                            <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow border dark:border-gray-700 text-center">
+                                <p className="text-gray-500 dark:text-gray-400 mb-4">يجب تسجيل الدخول للحجز.</p>
+                                <Link href="/login" className="inline-block px-4 py-2 bg-violet-600 text-white rounded hover:bg-violet-700">تسجيل الدخول</Link>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </div>
+        </AuthenticatedLayout>
+    );
+}
