@@ -22,20 +22,20 @@ export default function Select({ label, error, iconLeft, iconRight, children, cl
                         focus:ring-4 focus:ring-violet-500/10 focus:border-violet-500 transition-all 
                         py-3.5 font-bold shadow-sm
                         ${iconRight ? 'pr-12' : 'pr-4'}
-                        ${iconLeft ? 'pl-10' : 'pl-4'}
+                        ${iconLeft ? 'pl-20' : 'pl-10'}
                         ${error ? 'border-rose-300' : ''}
                     `}
                 >
                     {children}
                 </select>
 
-                {iconLeft && !iconRight && (
-                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400">
+                {iconLeft && (
+                    <div className="absolute inset-y-0 left-0 pl-10 flex items-center pointer-events-none text-xl group-focus-within:text-violet-500 transition-colors z-10">
                         {iconLeft}
                     </div>
                 )}
 
-                {/* Always show the arrow if no left icon is taking that space, or show it differently */}
+                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400">
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M19 9l-7 7-7-7"></path></svg>
                 </div>
             </div>
