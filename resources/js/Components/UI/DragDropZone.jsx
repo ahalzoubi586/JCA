@@ -193,12 +193,14 @@ export default function DragDropZone({ onFileSelect, accept = "image/*", label =
                                 
                                 <div className="flex gap-3 shrink-0">
                                     <button 
+                                        type="button"
                                         onClick={handleSave}
                                         className="bg-violet-600 hover:bg-violet-700 text-white font-bold px-8 py-3 rounded-2xl shadow-xl shadow-violet-500/20 transition-all active:scale-95"
                                     >
                                         قص وحفظ ✅
                                     </button>
                                     <button 
+                                        type="button"
                                         onClick={() => setShowEditor(false)}
                                         className="px-6 border-2 border-gray-100 dark:border-gray-700 text-gray-500 font-bold rounded-2xl hover:bg-gray-50 transition"
                                     >
