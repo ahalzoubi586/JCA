@@ -20,6 +20,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \Illuminate\Http\Resources\Json\JsonResource::withoutWrapping();
         Vite::prefetch(concurrency: 3);
 
         \App\Models\Trip::observe(\App\Observers\TripObserver::class);

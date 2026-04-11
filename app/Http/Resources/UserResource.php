@@ -21,7 +21,6 @@ class UserResource extends JsonResource
             'name'        => $this->name,
             'email'       => $this->email,
             'phone'       => $this->phone,
-            'role'        => $this->role,
             'gender'      => $this->gender,
             'is_verified' => (bool)$this->is_verified,
             'rating_avg'  => (float)$this->rating_avg,
@@ -30,7 +29,11 @@ class UserResource extends JsonResource
                 ? asset('storage/' . $this->avatar) 
                 : "https://ui-avatars.com/api/?name=" . urlencode($this->name) . "&background=6366f1&color=fff&size=128&bold=true",
             'initials'    => $initials,
-            'is_driver'   => $this->isDriver() || $this->hasRole('driver') || $this->hasRole('admin'),
+            'is_driver'   => $this->isDriver(),
+            'is_passenger'=> $this->isPassenger(),
+            'city'        => $this->city,
+            'bio'         => $this->bio,
+            'roles'       => $this->getRoleNames(),
             'unread_notifications'=> $this->unread_notifications_count,
         ];
     }

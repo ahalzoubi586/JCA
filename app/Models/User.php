@@ -15,7 +15,7 @@ class User extends Authenticatable implements JWTSubject
     use HasFactory, Notifiable, HasRoles;
 
     protected $fillable = [
-        'name', 'email', 'password', 'phone', 'gender', 'role',
+        'name', 'email', 'password', 'phone', 'gender',
         'avatar', 'id_document', 'is_verified', 'rating_avg',
         'rating_count', 'bio', 'city',
     ];
@@ -84,12 +84,12 @@ class User extends Authenticatable implements JWTSubject
 
     public function isDriver(): bool
     {
-        return in_array($this->role, ['driver', 'both']);
+        return $this->hasRole('driver') || $this->hasRole('admin');
     }
 
     public function isPassenger(): bool
     {
-        return in_array($this->role, ['passenger', 'both']);
+        return $this->hasRole('passenger') || $this->hasRole('admin');
     }
 
     public function getUnreadNotificationsCountAttribute(): int
@@ -105,7 +105,7 @@ class User extends Authenticatable implements JWTSubject
     public function getJWTCustomClaims()
     {
         return [
-            'role' => $this->role,
+            'roles' => $this->getRoleNames(),
         ];
     }
 }
