@@ -133,6 +133,16 @@ class BookingController extends Controller
                     $booking
                 );
             }
+
+            // Notify driver that boarding was successful and money is in his wallet
+            \App\Models\TripNotification::create([
+                'user_id' => $trip->driver_id,
+                'type'    => 'boarding_confirmed',
+                'data'    => [
+                    'trip_id' => $trip->id,
+                    'passenger_name' => Auth::user()->name,
+                ],
+            ]);
         });
 
         return redirect()->route('trips.show', $trip)

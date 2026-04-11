@@ -49,6 +49,8 @@ class TripNotification extends Model
             'booking_confirmed' => 'تم تأكيد حجزك! ✅',
             'booking_cancelled' => 'تم إلغاء الحجز ❌',
             'new_booking'       => 'حجز جديد على رحلتك 🎫',
+            'boarding_confirmed' => 'تم تأكيد ركوبك بنجاح 🚗',
+            'payment_uploaded'  => 'تم رفع إثبات الدفع 💳',
             'driver_nearby'     => 'السائق قريب منك 📍',
             'trip_starting'     => 'رحلتك على وشك البدء 🚗',
             'new_message'       => 'رسالة جديدة في رحلتك 💬',

@@ -46,14 +46,20 @@ export default function AuthenticatedLayout({ header, children }) {
             setLiveToast({
                 emoji: e.type === 'new_booking' ? '🎫' : 
                        e.type === 'booking_confirmed' ? '✅' : 
-                       e.type === 'booking_cancelled' ? '❌' : '🔔',
+                       e.type === 'booking_cancelled' ? '❌' : 
+                       e.type === 'boarding_confirmed' ? '🚗' : 
+                       e.type === 'payment_uploaded' ? '💳' : '🔔',
                 text: e.type === 'new_booking'
                     ? `حجز جديد من ${e.data?.passenger_name}`
                     : e.type === 'booking_confirmed'
-                    ? 'تم تأكيد حجزك!'
+                    ? 'تم تأكيد حجزك! ✅'
                     : e.type === 'booking_cancelled'
                     ? (e.data?.by === 'passenger' ? 'قام راكب بإلغاء حجزه في رحلتك' : 'للأسف، قام السائق بإلغاء حجزك')
-                    : 'لديك إشعار جديد',
+                    : e.type === 'boarding_confirmed'
+                    ? `تم تأكيد ركوب ${e.data?.passenger_name} وتحصيل المبلغ`
+                    : e.type === 'payment_uploaded'
+                    ? `قام ${e.data?.passenger_name} برفع إثبات الدفع`
+                    : 'لديك إشعار جديد 🔔',
                 href: route('notifications.index')
             });
             setTimeout(() => setLiveToast(null), 5000);
