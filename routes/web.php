@@ -31,6 +31,7 @@ Route::middleware('auth')->group(function () {
 
     // ── Trips ────────────────────────────────────────────────────────────────
     Route::resource('trips', \App\Http\Controllers\TripController::class);
+    Route::get('trips/{trip}/board', [\App\Http\Controllers\BookingController::class, 'board'])->name('trips.board');
     Route::get('my-trips', [\App\Http\Controllers\TripController::class, 'myTrips'])->name('my-trips');
 
     // ── Bookings ─────────────────────────────────────────────────────────────

@@ -109,4 +109,20 @@ class BookingController extends Controller
         return redirect()->route('my-bookings')
             ->with('success', '✅ تم إرسال إثبات الدفع! سيتحقق السائق قريباً.');
     }
+
+    public function board(Trip $trip)
+    {
+        $count = Booking::where('trip_id', $trip->id)
+            ->where('passenger_id', Auth::id())
+            ->where('status', Booking::STATUS_CONFIRMED)
+            ->update(['status' => Booking::STATUS_BOARDED]);
+
+        if ($count === 0) {
+            return redirect()->route('trips.show', $trip)
+                ->with('error', '❌ لم يتم العثور على حجز مؤكد لك في هذه الرحلة.');
+        }
+
+        return redirect()->route('trips.show', $trip)
+            ->with('success', '✅ تم إثبات صعودك للرحلة بنجاح! رحلة سعيدة 🚗');
+    }
 }

@@ -2,6 +2,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, useForm, usePage, router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import Badge from '@/Components/UI/Badge';
+import { QRCodeSVG } from 'qrcode.react';
 
 const Countdown = ({ targetDate }) => {
     const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0, finished: false });
@@ -428,8 +429,28 @@ export default function Show({ trip: tripData, userBooking, hadCancelledBooking,
                         {auth.user ? (
                             isDriver ? (
                                 <div className="space-y-4">
-                                    <p className="text-gray-500 dark:text-gray-400 font-bold mb-4 border-b dark:border-gray-700 pb-2">📦 إدارة الركاب</p>
+                                    <p className="text-gray-500 dark:text-gray-400 font-bold mb-4 border-b dark:border-gray-700 pb-2">📦 إدارة الركاب والتحقق</p>
                                     
+                                    {/* Trip QR Code for Boarding */}
+                                    <div className="bg-white dark:bg-gray-800 p-4 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 text-center mb-6">
+                                        <p className="text-xs text-gray-500 mb-3 font-bold italic">QR Code لركوب المسافرين 🤳</p>
+                                        <div className="flex justify-center mb-3">
+                                            <div className="p-3 bg-white rounded-2xl border-4 border-violet-100">
+                                                <QRCodeSVG 
+                                                    value={`${window.location.origin}/trips/${trip.id}/board`}
+                                                    size={140}
+                                                    level="H"
+                                                    includeMargin={false}
+                                                    imageSettings={{
+                                                        src: "/logo.png",
+                                                        x: undefined, y: undefined, height: 24, width: 24, excavate: true,
+                                                    }}
+                                                />
+                                            </div>
+                                        </div>
+                                        <p className="text-[10px] text-gray-400">اطلب من الركاب عمل سكان لهذا الرمز عند ركوب السيارة للتحقق التلقائي</p>
+                                    </div>
+
                                     {trip.bookings && trip.bookings.length > 0 ? (
                                         <div className="space-y-4">
                                             {/* Show Driver as first participant */}
@@ -444,57 +465,66 @@ export default function Show({ trip: tripData, userBooking, hadCancelledBooking,
                                                 </div>
                                             </div>
 
-                                            {trip.bookings.map(b => (
-                                                <div key={b.id} className="text-right p-4 rounded-xl border dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50">
-                                                    <div className="flex items-center gap-3 mb-3">
-                                                        <img src={b.passenger.avatar_url} className="w-10 h-10 rounded-full object-cover" alt="" />
-                                                        <div>
-                                                            <p className="font-bold text-sm dark:text-white">{b.passenger.name}</p>
-                                                            <div className="flex flex-col gap-1 mt-1">
-                                                                <p className="text-[10px] text-gray-500">{b.seats_count} مقاعد • {b.total_price} د.أ</p>
-                                                                {b.passenger.phone && (
-                                                                    <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-black">📞 {b.passenger.phone}</p>
-                                                                )}
+                                            {/* Grouped Bookings by Passenger */}
+                                            {(() => {
+                                                const grouped = trip.bookings.reduce((acc, b) => {
+                                                    const pid = b.passenger.id;
+                                                    if (!acc[pid]) acc[pid] = { ...b, seats_sum: 0, price_sum: 0, b_ids: [] };
+                                                    acc[pid].seats_sum += b.seats_count;
+                                                    acc[pid].price_sum += Number(b.total_price);
+                                                    acc[pid].b_ids.push(b.id);
+                                                    // If any part is pending, the group shows pending? or mixed
+                                                    return acc;
+                                                }, {});
+
+                                                return Object.values(grouped).map(group => (
+                                                    <div key={group.passenger.id} className="text-right p-4 rounded-xl border dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50 hover:border-violet-200 transition-colors shadow-sm">
+                                                        <div className="flex items-center gap-3 mb-3">
+                                                            <img src={group.passenger.avatar_url} className="w-10 h-10 rounded-full object-cover shadow-sm border border-white" alt="" />
+                                                            <div className="flex-1">
+                                                                <p className="font-bold text-sm dark:text-white flex items-center justify-between">
+                                                                    {group.passenger.name}
+                                                                    <Badge variant={
+                                                                        group.status === 'boarded' ? 'indigo' :
+                                                                        group.status === 'confirmed' ? 'emerald' : 
+                                                                        group.status === 'pending' ? 'amber' : 'rose'
+                                                                    }>
+                                                                        {group.status === 'boarded' ? 'تم الركوب ✅' : (group.status_label || group.status)}
+                                                                    </Badge>
+                                                                </p>
+                                                                <div className="flex flex-col gap-1 mt-1">
+                                                                    <p className="text-[10px] text-gray-500 font-bold">
+                                                                        <span className="bg-violet-100 dark:bg-violet-900/30 text-violet-600 px-1 rounded">{group.seats_sum} مقاعد</span> • المجموع: {group.price_sum.toFixed(2)} د.أ
+                                                                    </p>
+                                                                    {group.passenger.phone && (
+                                                                        <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-black flex items-center gap-1">
+                                                                            <span className="text-[8px]">📞</span> {group.passenger.phone}
+                                                                        </p>
+                                                                    )}
+                                                                </div>
                                                             </div>
                                                         </div>
-                                                        <div className="mr-auto">
-                                                            <Badge variant={b.status === 'confirmed' ? 'emerald' : b.status === 'pending' ? 'amber' : 'rose'}>
-                                                                {b.status_label || b.status}
-                                                            </Badge>
-                                                        </div>
+
+                                                        {/* Actions for Group */}
+                                                        {group.status === 'pending' && (
+                                                            <div className="flex gap-2">
+                                                                <button 
+                                                                    onClick={() => router.post(route('bookings.confirm', group.id))}
+                                                                    className="flex-1 py-1.5 bg-emerald-500 text-white rounded-lg text-[10px] font-bold hover:bg-emerald-600 shadow-sm transition"
+                                                                >
+                                                                    تأكيد الحجز ✅
+                                                                </button>
+                                                                <button 
+                                                                    onClick={() => { if(confirm('هل تريد إلغاء حجز هذا الراكب؟')) router.post(route('bookings.cancel', group.id)) }}
+                                                                    className="px-3 py-1.5 border border-rose-200 text-rose-500 rounded-lg text-[10px] font-bold hover:bg-rose-50 transition"
+                                                                >
+                                                                    إلغاء
+                                                                </button>
+                                                            </div>
+                                                        )}
                                                     </div>
-
-                                                    {/* Payment Receipt Link */}
-                                                    {b.payment_reference && (
-                                                        <div className="mb-3">
-                                                            <button 
-                                                                onClick={() => window.open(b.payment_reference, '_blank')}
-                                                                className="w-full py-2 bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400 rounded-lg text-xs font-black border border-indigo-100 dark:border-indigo-900/50 hover:bg-indigo-100 transition"
-                                                            >
-                                                                🖼️ عرض إيصال الدفع ({b.payment_method_label})
-                                                            </button>
-                                                        </div>
-                                                    )}
-
-                                                    {/* Actions for Driver */}
-                                                    {b.status === 'pending' && (
-                                                        <div className="flex gap-2">
-                                                            <button 
-                                                                onClick={() => router.post(route('bookings.confirm', b.id))}
-                                                                className="flex-1 py-2 bg-emerald-500 text-white rounded-lg text-xs font-bold hover:bg-emerald-600 shadow-sm"
-                                                            >
-                                                                تأكيد الحجز ✅
-                                                            </button>
-                                                            <button 
-                                                                onClick={() => { if(confirm('هل تريد إلغاء حجز هذا الراكب؟')) router.post(route('bookings.cancel', b.id)) }}
-                                                                className="px-4 py-2 border border-rose-200 text-rose-500 rounded-lg text-xs font-bold hover:bg-rose-50"
-                                                            >
-                                                                إلغاء
-                                                            </button>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            ))}
+                                                ));
+                                            })()}
                                         </div>
                                     ) : (
                                         <div className="py-10 text-center">

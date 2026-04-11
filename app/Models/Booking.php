@@ -17,6 +17,7 @@ class Booking extends Model
     const STATUS_CONFIRMED = 'confirmed';
     const STATUS_CANCELLED = 'cancelled';
     const STATUS_COMPLETED = 'completed';
+    const STATUS_BOARDED   = 'boarded';
 
     // ─── Fillable ──────────────────────────────────────────────────
     protected $fillable = [
