@@ -1,5 +1,5 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import MapInput from '@/Components/UI/MapInput';
 import TimePicker from '@/Components/UI/TimePicker';
 import Input from '@/Components/UI/Input';
@@ -18,11 +18,25 @@ export default function Create({ vehicles }) {
         to_lat: 31.9539,
         to_lng: 35.9106,
         departure_date: new Date().toISOString().split('T')[0],
-        departure_time_input: '08:00',
+        departure_time_input: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+        leave_now: false,
         available_seats: 4,
         price_per_seat: 1.5,
         is_women_only: false,
     });
+
+    const { auth } = usePage().props;
+
+    useEffect(() => {
+        if (data.leave_now) {
+            const now = new Date();
+            setData({
+                ...data,
+                departure_date: now.toISOString().split('T')[0],
+                departure_time_input: now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+            });
+        }
+    }, [data.leave_now]);
 
     const selectedVehicle = useMemo(() => 
         vehicles.find(v => v.id.toString() === data.vehicle_id.toString()),
@@ -122,24 +136,35 @@ export default function Create({ vehicles }) {
                         <section className="bg-gray-50 dark:bg-gray-900/50 p-10 rounded-[3rem] border border-gray-100 dark:border-gray-700/50 relative overflow-hidden ring-1 ring-gray-200 dark:ring-gray-700">
                             <div className="absolute top-0 right-0 w-48 h-48 bg-violet-600/5 rounded-full blur-3xl -mr-24 -mt-24"></div>
                             
-                            <div className="flex items-center gap-4 mb-10">
-                                <div className="w-12 h-12 bg-white dark:bg-gray-800 rounded-2xl flex items-center justify-center text-2xl shadow-xl shadow-gray-200/50 dark:shadow-none border dark:border-gray-700">🗓️</div>
-                                <h4 className="font-black text-2xl text-gray-900 dark:text-white">جدولة الموعد</h4>
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-10">
+                                <div className="flex items-center gap-4">
+                                    <div className="w-12 h-12 bg-white dark:bg-gray-800 rounded-2xl flex items-center justify-center text-2xl shadow-xl shadow-gray-200/50 dark:shadow-none border dark:border-gray-700">🗓️</div>
+                                    <h4 className="font-black text-2xl text-gray-900 dark:text-white">جدولة الموعد</h4>
+                                </div>
+                                
+                                <Switch 
+                                    label="التحرك الآن 🚀" 
+                                    checked={data.leave_now} 
+                                    onChange={(val) => setData('leave_now', val)} 
+                                    colorClass="bg-emerald-500"
+                                    className="!p-3 !bg-emerald-50 dark:!bg-emerald-900/10 border border-emerald-100 dark:border-emerald-800/50 rounded-2xl"
+                                />
                             </div>
 
-                            <div className="grid md:grid-cols-2 gap-12">
+                            <div className={`grid md:grid-cols-2 gap-12 transition-all duration-300 ${data.leave_now ? 'opacity-40 pointer-events-none grayscale' : ''}`}>
                                 <Input 
                                     label="تاريخ الانطلاق"
                                     type="date"
+                                    min={new Date().toISOString().split('T')[0]}
                                     value={data.departure_date} 
                                     onChange={e => setData('departure_date', e.target.value)} 
-                                    required 
+                                    required={!data.leave_now} 
                                     className="text-center"
                                 />
                                 <TimePicker 
                                     value={data.departure_time_input} 
                                     onChange={(val) => setData('departure_time_input', val)} 
-                                    label="وقت الانطلاق (Lists)"
+                                    label="وقت الانطلاق"
                                 />
                             </div>
                             {errors.departure_time && <p className="mt-6 text-rose-500 text-sm font-black bg-white dark:bg-gray-800 p-4 rounded-3xl border border-rose-100 dark:border-rose-900/30 text-center shadow-sm">⚠️ {errors.departure_time}</p>}
@@ -203,16 +228,18 @@ export default function Create({ vehicles }) {
                         </section>
 
                         {/* Section 4: Privacy Settings */}
-                        <div className="pt-4">
-                            <Switch 
-                                label="رحلة مخصصة للسيدات فقط"
-                                description="تفعيل هذا الخيار سيحصر ظهور الرحلة والحجز فيها للسيدات فقط لضمان أقصى درجات الخصوصية."
-                                checked={data.is_women_only}
-                                onChange={(val) => setData('is_women_only', val)}
-                                icon="👩‍✈️"
-                                colorClass="bg-pink-500"
-                            />
-                        </div>
+                        {auth.user.gender === 'female' && (
+                            <div className="pt-4">
+                                <Switch 
+                                    label="رحلة مخصصة للسيدات فقط"
+                                    description="تفعيل هذا الخيار سيحصر ظهور الرحلة والحجز فيها للسيدات فقط لضمان أقصى درجات الخصوصية."
+                                    checked={data.is_women_only}
+                                    onChange={(val) => setData('is_women_only', val)}
+                                    icon="👩‍✈️"
+                                    colorClass="bg-pink-500"
+                                />
+                            </div>
+                        )}
 
                         {/* Actions */}
                         <div className="pt-12 flex flex-col sm:flex-row items-center gap-6 border-t dark:border-gray-700">
