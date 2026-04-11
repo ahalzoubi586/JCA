@@ -160,7 +160,7 @@ export default function Create({ vehicles }) {
                                         onChange={e => setData('vehicle_id', e.target.value)} 
                                         required 
                                         error={errors.vehicle_id}
-                                        icon="🚗"
+                                        iconRight="🚗"
                                     >
                                         <option value="">-- اختر المركبة --</option>
                                         {vehicles.map(v => (
@@ -178,9 +178,9 @@ export default function Create({ vehicles }) {
                                         value={data.available_seats} 
                                         onChange={e => setData('available_seats', e.target.value)} 
                                         required 
-                                        icon="💺"
+                                        iconRight="💺"
                                         error={errors.available_seats}
-                                        className="text-center"
+                                        textAlign="center"
                                     />
                                     <p className="text-[9px] text-gray-400 text-center font-black mt-2 uppercase tracking-tighter italic">الحد الأقصى لسيارتك: {selectedVehicle?.seats_count || '-'}</p>
                                 </div>
@@ -193,9 +193,10 @@ export default function Create({ vehicles }) {
                                         value={data.price_per_seat} 
                                         onChange={e => setData('price_per_seat', e.target.value)} 
                                         required 
-                                        icon="💵"
+                                        iconRight="💵"
                                         error={errors.price_per_seat}
-                                        className="text-center text-emerald-600 dark:text-emerald-400"
+                                        textAlign="center"
+                                        className="text-emerald-600 dark:text-emerald-400"
                                     />
                                 </div>
                             </div>
