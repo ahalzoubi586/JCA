@@ -12,13 +12,27 @@ final class CancelBookingAction
     public function execute(Booking $booking, User $cancelledBy, ?string $reason = null): void
     {
         $isDriver = $booking->trip->driver_id === $cancelledBy->id;
+        $wasConfirmed = $booking->status === 'confirmed';
 
-        DB::transaction(function () use ($booking, $cancelledBy, $reason, $isDriver) {
+        DB::transaction(function () use ($booking, $cancelledBy, $reason, $isDriver, $wasConfirmed) {
             $booking->update([
                 'status'              => 'cancelled',
                 'cancelled_at'        => now(),
                 'cancellation_reason' => $reason ?? ($isDriver ? 'قرار السائق' : 'قرار الراكب'),
             ]);
+
+            // Refund commission if it was confirmed
+            if ($wasConfirmed) {
+                $commissionRate = config('wasalni.commission_rate', 0.10);
+                $commission = $booking->total_price * $commissionRate;
+                if ($commission > 0) {
+                    $booking->trip->driver->wallet()->firstOrCreate(['balance' => 0])->credit(
+                        $commission,
+                        "استرداد عمولة لإلغاء الحجز #{$booking->id}",
+                        $booking
+                    );
+                }
+            }
 
             // Recalculate seat count securely
             $booking->trip->recalculateBookedSeats();

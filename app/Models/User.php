@@ -62,6 +62,19 @@ class User extends Authenticatable implements JWTSubject
         return $this->hasMany(TripNotification::class);
     }
 
+    public function wallet()
+    {
+        return $this->hasOne(Wallet::class);
+    }
+
+    protected static function booted(): void
+    {
+        // Auto-create a wallet for every new user automatically
+        static::created(function (User $user) {
+            $user->wallet()->create(['balance' => 0]);
+        });
+    }
+
     public function getAvatarUrlAttribute(): string
     {
         return $this->avatar

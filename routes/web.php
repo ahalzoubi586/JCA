@@ -62,6 +62,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/users',          [\App\Http\Controllers\AdminController::class, 'users'     ])->name('users');
         Route::post('/users/{user}/verify', [\App\Http\Controllers\AdminController::class, 'verifyUser'])->name('users.verify');
         Route::get('/trips',          [\App\Http\Controllers\AdminController::class, 'trips'     ])->name('trips');
+        Route::get('/wallets',        [\App\Http\Controllers\AdminController::class, 'wallets'   ])->name('wallets');
+        Route::post('/wallets/{user}/deposit', [\App\Http\Controllers\AdminController::class, 'walletDeposit'])->name('wallets.deposit');
     });
 });
 

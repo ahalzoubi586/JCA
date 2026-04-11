@@ -203,6 +203,7 @@ export default function AuthenticatedLayout({ header, children }) {
                         {(user.role === 'driver' || user.role === 'both') && (
                             <ResponsiveNavLink href={route('my-trips')} active={route().current('my-trips')}>رحلاتي</ResponsiveNavLink>
                         )}
+                        <ResponsiveNavLink href={route('wallet.index')} active={route().current('wallet.*')}>محفظتي</ResponsiveNavLink>
                         {(user.role === 'driver' || user.role === 'both') && (
                             <ResponsiveNavLink href={route('vehicles.index')} active={route().current('vehicles.*')}>مركباتي</ResponsiveNavLink>
                         )}

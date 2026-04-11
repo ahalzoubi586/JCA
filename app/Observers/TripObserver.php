@@ -18,11 +18,26 @@ class TripObserver
             $trip->bookings()
                 ->whereIn('status', ['pending', 'confirmed'])
                 ->each(function ($booking) use ($trip) {
+                    $wasConfirmed = $booking->status === 'confirmed';
+
                     $booking->update([
                         'status'              => 'cancelled',
                         'cancelled_at'        => now(),
                         'cancellation_reason' => 'السائق ألغى الرحلة',
                     ]);
+
+                    // Refund commission
+                    if ($wasConfirmed) {
+                        $commissionRate = config('wasalni.commission_rate', 0.10);
+                        $commission = $booking->total_price * $commissionRate;
+                        if ($commission > 0) {
+                            $trip->driver->wallet()->firstOrCreate(['balance' => 0])->credit(
+                                $commission,
+                                "استرداد عمولة لإلغاء الرحلة كاملةً للحجز #{$booking->id}",
+                                $booking
+                            );
+                        }
+                    }
 
                     // Notify each affected passenger
                     TripNotification::create([
@@ -46,11 +61,26 @@ class TripObserver
         $trip->bookings()
             ->whereIn('status', ['pending', 'confirmed'])
             ->each(function ($booking) use ($trip) {
+                $wasConfirmed = $booking->status === 'confirmed';
+
                 $booking->update([
                     'status'              => 'cancelled',
                     'cancelled_at'        => now(),
                     'cancellation_reason' => 'الرحلة تم حذفها',
                 ]);
+
+                // Refund commission
+                if ($wasConfirmed) {
+                    $commissionRate = config('wasalni.commission_rate', 0.10);
+                    $commission = $booking->total_price * $commissionRate;
+                    if ($commission > 0) {
+                        $trip->driver->wallet()->firstOrCreate(['balance' => 0])->credit(
+                            $commission,
+                            "استرداد عمولة لحذف الرحلة لحجز #{$booking->id}",
+                            $booking
+                        );
+                    }
+                }
 
                 TripNotification::create([
                     'user_id' => $booking->passenger_id,

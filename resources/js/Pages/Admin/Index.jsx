@@ -54,13 +54,13 @@ export default function Index({ stats, recentUsers }) {
                             </div>
                         </Card>
                     </Link>
-                    <Link href="/docs" className="group block">
+                    <Link href={route('admin.wallets')} className="group block">
                         <Card className="p-6 group-hover:border-emerald-300 group-hover:shadow-lg transition-all">
                             <div className="flex items-center gap-4">
-                                <div className="w-12 h-12 bg-emerald-50 dark:bg-emerald-900/20 rounded-xl flex items-center justify-center text-2xl">📡</div>
+                                <div className="w-12 h-12 bg-emerald-50 dark:bg-emerald-900/20 rounded-xl flex items-center justify-center text-2xl">💰</div>
                                 <div>
-                                    <h3 className="font-black text-gray-900 dark:text-white">وثائق API</h3>
-                                    <p className="text-xs text-gray-500">Scribe API Documentation</p>
+                                    <h3 className="font-black text-gray-900 dark:text-white">إدارة الحسابات والعمولات</h3>
+                                    <p className="text-xs text-gray-500">مراقبة وتسوية ديون السائقين</p>
                                 </div>
                                 <span className="mr-auto text-gray-400">←</span>
                             </div>

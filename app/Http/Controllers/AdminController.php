@@ -86,4 +86,41 @@ class AdminController extends Controller implements HasMiddleware
             'filters' => $request->only(['status']),
         ]);
     }
+
+    public function wallets(Request $request)
+    {
+        $users = User::whereHas('wallet')
+            ->with(['wallet'])
+            ->when($request->search, fn($q) => $q
+                ->where('name', 'like', "%{$request->search}%")
+            )
+            ->when($request->debt_only, fn($q) => $q
+                ->whereHas('wallet', fn($w) => $w->where('balance', '<', 0))
+            )
+            ->orderByDesc(
+                // Order by most in-debt users first (balance ASC)
+                \App\Models\Wallet::select('balance')
+                    ->whereColumn('user_id', 'users.id')
+                    ->limit(1)
+            )
+            ->paginate(20)
+            ->withQueryString();
+
+        return Inertia::render('Admin/Wallets', [
+            'users'   => $users, // Passing standard Pagination with Wallet eager-loaded
+            'filters' => $request->only(['search', 'debt_only']),
+        ]);
+    }
+
+    public function walletDeposit(Request $request, User $user)
+    {
+        $request->validate([
+            'amount' => 'required|numeric|min:0.1',
+        ]);
+
+        $wallet = $user->wallet()->firstOrCreate(['balance' => 0]);
+        $wallet->credit($request->amount, 'تسديد مستحقات وتصفية حساب (أدمن)', auth()->user());
+
+        return back()->with('success', "تم إيداع {$request->amount} JOD لحساب {$user->name} وتصفيره بنجاح.");
+    }
 }
