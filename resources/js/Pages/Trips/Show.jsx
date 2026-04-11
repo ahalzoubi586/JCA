@@ -2,6 +2,59 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 
+const Countdown = ({ targetDate }) => {
+    const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0, finished: false });
+
+    useEffect(() => {
+        const calculate = () => {
+            const now = new Date().getTime();
+            const target = new Date(targetDate).getTime();
+            const diff = target - now;
+
+            if (diff <= 0) return { finished: true };
+
+            return {
+                days: Math.floor(diff / (1000 * 60 * 60 * 24)),
+                hours: Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)),
+                minutes: Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60)),
+                seconds: Math.floor((diff % (1000 * 60)) / 1000),
+                finished: false
+            };
+        };
+
+        const timer = setInterval(() => {
+            const res = calculate();
+            setTimeLeft(res);
+            if (res.finished) clearInterval(timer);
+        }, 1000);
+
+        return () => clearInterval(timer);
+    }, [targetDate]);
+
+    if (timeLeft.finished) {
+        return <p className="text-sm font-black text-emerald-600 dark:text-emerald-400">انطلقت الرحلة 🚀</p>;
+    }
+
+    return (
+        <div className="flex gap-2 items-baseline">
+            <div className="flex flex-col">
+                <span className="text-xl font-black text-gray-900 dark:text-white leading-none">{timeLeft.days}</span>
+                <span className="text-[10px] text-gray-400 font-bold">يوم</span>
+            </div>
+            <span className="text-gray-300">:</span>
+            <div className="flex flex-col">
+                <span className="text-xl font-black text-gray-900 dark:text-white leading-none">{timeLeft.hours}</span>
+                <span className="text-[10px] text-gray-400 font-bold">ساعة</span>
+            </div>
+            <span className="text-gray-300">:</span>
+            <div className="flex flex-col">
+                <span className="text-xl font-black text-gray-900 dark:text-white leading-none">{timeLeft.minutes}</span>
+                <span className="text-[10px] text-gray-400 font-bold">دقيقة</span>
+            </div>
+        </div>
+    );
+};
+
 export default function Show({ trip: tripData, userBooking, messages: initialMessages }) {
     const { auth } = usePage().props;
     const trip = tripData.data || tripData;
@@ -163,6 +216,23 @@ export default function Show({ trip: tripData, userBooking, messages: initialMes
                                 </div>
                             </div>
                             
+                            <div className="grid grid-cols-2 gap-4 mb-6">
+                                <div className="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-2xl border dark:border-gray-700">
+                                    <p className="text-xs text-gray-500 font-bold mb-1">📅 التاريخ والوقت</p>
+                                    <p className="text-lg font-black text-gray-900 dark:text-white">
+                                        {trip.departure_time_label || new Date(trip.departure_time).toLocaleDateString('ar-JO', { weekday: 'long', day: 'numeric', month: 'long' })}
+                                    </p>
+                                    <p className="text-sm font-bold text-violet-600 dark:text-violet-400">
+                                        الساعة {new Date(trip.departure_time).toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' })}
+                                    </p>
+                                </div>
+                                <div className="p-4 bg-violet-50 dark:bg-violet-900/10 rounded-2xl border border-violet-100 dark:border-violet-900/30 overflow-hidden relative">
+                                    <p className="text-xs text-violet-600 dark:text-violet-400 font-bold mb-1">⏳ انطلاق الرحلة خلال</p>
+                                    <Countdown targetDate={trip.departure_time} />
+                                    <div className="absolute -bottom-2 -left-2 text-4xl opacity-10">⏱️</div>
+                                </div>
+                            </div>
+
                             <div id="trip-map" className="h-64 rounded-xl z-0 mb-6 border dark:border-gray-600 relative"></div>
                         </div>
 
