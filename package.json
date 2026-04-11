@@ -26,7 +26,11 @@
         "vite": "^8.0.0"
     },
     "dependencies": {
+        "konva": "^10.2.5",
         "react-easy-crop": "^5.5.7",
-        "react-filerobot-image-editor": "^5.0.0-beta.156"
+        "react-filerobot-image-editor": "^5.0.0-beta.156",
+        "react-konva": "^19.2.3",
+        "recharts": "^3.8.1",
+        "styled-components": "^6.4.0"
     }
 }

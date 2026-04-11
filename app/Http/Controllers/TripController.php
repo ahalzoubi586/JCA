@@ -58,13 +58,19 @@ class TripController extends Controller
 
     public function show(Trip $trip): Response
     {
-        $trip->load(['driver', 'vehicle', 'waypoints', 'confirmedBookings.passenger']);
+        $isDriver = $trip->driver_id === Auth::id();
+
+        if ($isDriver) {
+            $trip->load(['driver', 'vehicle', 'waypoints', 'bookings.passenger']);
+        } else {
+            $trip->load(['driver', 'vehicle', 'waypoints', 'confirmedBookings.passenger']);
+        }
 
         $userBooking = Auth::check()
             ? Booking::where('trip_id', $trip->id)->where('passenger_id', Auth::id())->first()
             : null;
 
-        $isParticipant = $userBooking || $trip->driver_id === Auth::id();
+        $isParticipant = $userBooking || $isDriver;
 
         return Inertia::render('Trips/Show', [
             'trip'        => new TripResource($trip),

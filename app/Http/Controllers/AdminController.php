@@ -38,11 +38,27 @@ class AdminController extends Controller implements HasMiddleware
             'active_trips'          => Trip::where('status', 'active')->count(),
             'total_bookings'        => Booking::count(),
             'pending_verifications' => User::whereNotNull('id_document')->where('is_verified', false)->count(),
+            'total_revenue'         => Booking::where('status', 'confirmed')->sum('total_price'),
         ];
+
+        // Chart Data: Signups last 7 days
+        $signupChart = User::selectRaw('DATE(created_at) as date, count(*) as count')
+            ->where('created_at', '>=', now()->subDays(7))
+            ->groupBy('date')
+            ->orderBy('date')
+            ->get();
+
+        // Chart Data: Bookings values last 7 days
+        $revenueChart = Booking::selectRaw('DATE(created_at) as date, sum(total_price) as total')
+            ->where('status', 'confirmed')
+            ->where('created_at', '>=', now()->subDays(7))
+            ->groupBy('date')
+            ->orderBy('date')
+            ->get();
 
         $recentUsers = UserResource::collection(User::latest()->take(10)->get());
 
-        return Inertia::render('Admin/Index', compact('stats', 'recentUsers'));
+        return Inertia::render('Admin/Index', compact('stats', 'recentUsers', 'signupChart', 'revenueChart'));
     }
 
     public function users(Request $request)

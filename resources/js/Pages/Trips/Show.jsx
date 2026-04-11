@@ -233,9 +233,63 @@ export default function Show({ trip: tripData, userBooking, messages: initialMes
                         {/* Booking Card */}
                         {auth.user ? (
                             isDriver ? (
-                                <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow border dark:border-gray-700 text-center">
-                                    <p className="text-gray-500 dark:text-gray-400 mb-4">أنت سائق هذه الرحلة</p>
-                                    {/* Action Links here later */}
+                                <div className="space-y-4">
+                                    <p className="text-gray-500 dark:text-gray-400 font-bold mb-4 border-b dark:border-gray-700 pb-2">📦 إدارة الركاب</p>
+                                    
+                                    {trip.bookings && trip.bookings.length > 0 ? (
+                                        <div className="space-y-4">
+                                            {trip.bookings.map(b => (
+                                                <div key={b.id} className="text-right p-4 rounded-xl border dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50">
+                                                    <div className="flex items-center gap-3 mb-3">
+                                                        <img src={b.passenger.avatar_url} className="w-10 h-10 rounded-full object-cover" alt="" />
+                                                        <div>
+                                                            <p className="font-bold text-sm dark:text-white">{b.passenger.name}</p>
+                                                            <p className="text-[10px] text-gray-500">{b.seats_count} مقاعد • {b.total_price} د.أ</p>
+                                                        </div>
+                                                        <div className="mr-auto">
+                                                            <Badge variant={b.status === 'confirmed' ? 'emerald' : b.status === 'pending' ? 'amber' : 'rose'}>
+                                                                {b.status_label || b.status}
+                                                            </Badge>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Payment Receipt Link */}
+                                                    {b.payment_reference && (
+                                                        <div className="mb-3">
+                                                            <button 
+                                                                onClick={() => window.open(b.payment_reference, '_blank')}
+                                                                className="w-full py-2 bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400 rounded-lg text-xs font-black border border-indigo-100 dark:border-indigo-900/50 hover:bg-indigo-100 transition"
+                                                            >
+                                                                🖼️ عرض إيصال الدفع ({b.payment_method_label})
+                                                            </button>
+                                                        </div>
+                                                    )}
+
+                                                    {/* Actions for Driver */}
+                                                    {b.status === 'pending' && (
+                                                        <div className="flex gap-2">
+                                                            <button 
+                                                                onClick={() => router.post(route('bookings.confirm', b.id))}
+                                                                className="flex-1 py-2 bg-emerald-500 text-white rounded-lg text-xs font-bold hover:bg-emerald-600 shadow-sm"
+                                                            >
+                                                                تأكيد الحجز ✅
+                                                            </button>
+                                                            <button 
+                                                                onClick={() => { if(confirm('هل تريد إلغاء حجز هذا الراكب؟')) router.post(route('bookings.cancel', b.id)) }}
+                                                                className="px-4 py-2 border border-rose-200 text-rose-500 rounded-lg text-xs font-bold hover:bg-rose-50"
+                                                            >
+                                                                إلغاء
+                                                            </button>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <div className="py-10 text-center">
+                                            <p className="text-gray-400 text-xs">لا يوجد ركاب حالياً</p>
+                                        </div>
+                                    )}
                                 </div>
                             ) : booking ? (
                                 <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow border dark:border-gray-700 text-center">

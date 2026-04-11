@@ -15,6 +15,7 @@ class TripResource extends JsonResource
             'vehicle'                  => $this->whenLoaded('vehicle'),
             'waypoints'                => $this->whenLoaded('waypoints'),
             'confirmed_bookings'       => BookingResource::collection($this->whenLoaded('confirmedBookings')),
+            'bookings'                 => BookingResource::collection($this->whenLoaded('bookings')),
 
             // Location
             'from_lat'                 => (float) $this->from_lat,
