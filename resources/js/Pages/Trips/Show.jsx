@@ -114,6 +114,8 @@ export default function Show({ trip: tripData, userBooking, hadCancelledBooking,
         };
     }, [trip]);
 
+    const lastMarkedTripId = useRef(null);
+
     const markAsRead = (tripId) => {
         axios.post(route('chats.mark-read', tripId)).catch(e => console.error(e));
     };
@@ -125,12 +127,15 @@ export default function Show({ trip: tripData, userBooking, hadCancelledBooking,
         }
 
         if (window.Echo && auth.user && (booking || trip.driver.id === auth.user.id)) {
-            // Initial sync: Mark as read via Inertia to refresh header counter
-            router.post(route('chats.mark-read', trip.id), {}, {
-                preserveScroll: true,
-                preserveState: true,
-                only: ['auth'] 
-            });
+            // Initial sync: Mark as read via Inertia to refresh header counter (ONLY ONCE per trip visit)
+            if (lastMarkedTripId.current !== trip.id) {
+                lastMarkedTripId.current = trip.id;
+                router.post(route('chats.mark-read', trip.id), {}, {
+                    preserveScroll: true,
+                    preserveState: true,
+                    only: ['auth'] 
+                });
+            }
 
             const channel = window.Echo.join(`trip.${trip.id}`);
             
