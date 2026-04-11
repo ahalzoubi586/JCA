@@ -237,7 +237,7 @@ export default function Create({ vehicles }) {
                                             onChange={e => setData('is_women_only', e.target.checked)} 
                                             className="sr-only peer" 
                                         />
-                                        <div className="w-20 h-10 bg-gray-200 peer-focus:outline-none rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-10 rtl:peer-checked:after:-translate-x-10 peer-checked:bg-pink-500 after:content-[''] after:absolute after:top-1 after:left-1 rtl:after:right-1 rtl:after:left-auto after:bg-white after:rounded-full after:h-8 after:w-8 after:transition-all after:shadow-lg peer-checked:after:shadow-pink-900/40 border-4 border-transparent group-hover:scale-110 transition-transform"></div>
+                                        <div className="relative w-20 h-10 bg-gray-200 peer-focus:outline-none rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-10 rtl:peer-checked:after:-translate-x-10 peer-checked:bg-pink-500 after:content-[''] after:absolute after:top-[4px] after:left-[4px] rtl:after:right-[4px] rtl:after:left-auto after:bg-white after:rounded-full after:h-8 after:w-8 after:transition-all after:shadow-lg peer-checked:after:shadow-pink-900/40 border-4 border-transparent group-hover:scale-110 transition-transform"></div>
                                     </label>
                                 </div>
                             </div>
