@@ -80,4 +80,33 @@ class BookingController extends Controller
             'booking' => new BookingResource($booking->load('trip.driver')),
         ]);
     }
+
+    public function processPayment(Booking $booking, Request $request)
+    {
+        abort_unless($booking->passenger_id === Auth::id(), 403);
+
+        $request->validate([
+            'payment_method' => 'required|in:cliq,zaincash',
+            'transaction_ref' => 'required|string|max:100',
+        ]);
+
+        $booking->update([
+            'payment_method'    => $request->payment_method,
+            'payment_reference' => $request->transaction_ref,
+            'status'            => 'pending', // Keeps it pending until driver confirms
+        ]);
+
+        \App\Models\TripNotification::create([
+            'user_id' => $booking->trip->driver_id,
+            'type'    => 'payment_uploaded',
+            'data'    => [
+                'booking_id'     => $booking->id,
+                'trip_id'        => $booking->trip_id,
+                'passenger_name' => Auth::user()->name,
+            ],
+        ]);
+
+        return redirect()->route('my-bookings')
+            ->with('success', '✅ تم إرسال إثبات الدفع! سيتحقق السائق قريباً.');
+    }
 }

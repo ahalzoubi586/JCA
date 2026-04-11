@@ -105,12 +105,7 @@ class Trip extends Model
     public function scopeForGender($query, ?string $gender)
     {
         if (!$gender) return $query;
-        if ($gender === 'female') {
-            return $query->where(function ($q) {
-                $q->where('is_women_only', false)
-                  ->orWhere('is_women_only', true);
-            });
-        }
+        if ($gender === 'female') return $query;
         return $query->where('is_women_only', false);
     }
 
@@ -124,5 +119,14 @@ class Trip extends Model
             "earth_distance(ll_to_earth(to_lat, to_lng), ll_to_earth(?, ?)) < ?",
             [$toLat, $toLng, $radiusKm * 1000]
         );
+    }
+
+    public function recalculateBookedSeats(): void
+    {
+        $this->update([
+            // Using sum('seats_count') for accuracy based on the booking model structure,
+            // and checking both pending and confirmed statuses which take up seats.
+            'booked_seats' => $this->bookings()->whereIn('status', ['pending', 'confirmed'])->sum('seats_count'),
+        ]);
     }
 }

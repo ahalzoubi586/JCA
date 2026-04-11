@@ -20,8 +20,8 @@ final class CancelBookingAction
                 'cancellation_reason' => $reason ?? ($isDriver ? 'قرار السائق' : 'قرار الراكب'),
             ]);
 
-            // Restore seat count
-            $booking->trip->decrement('booked_seats', $booking->seats_count);
+            // Recalculate seat count securely
+            $booking->trip->recalculateBookedSeats();
             $booking->trip->refresh();
 
             if ($booking->trip->status === 'full' && !$booking->trip->is_full) {

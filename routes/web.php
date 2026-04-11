@@ -57,7 +57,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('vehicles', \App\Http\Controllers\VehicleController::class);
 
     // ── Admin ─────────────────────────────────────────────────────────────────
-    Route::prefix('admin')->name('admin.')->group(function () {
+    Route::prefix('admin')->name('admin.')->middleware('role:admin')->group(function () {
         Route::get('/',               [\App\Http\Controllers\AdminController::class, 'index'     ])->name('index');
         Route::get('/users',          [\App\Http\Controllers\AdminController::class, 'users'     ])->name('users');
         Route::post('/users/{user}/verify', [\App\Http\Controllers\AdminController::class, 'verifyUser'])->name('users.verify');

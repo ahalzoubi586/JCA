@@ -23,9 +23,7 @@ class TripController extends Controller
         $query = Trip::with(['driver', 'vehicle', 'waypoints'])->active();
 
         // Gender filter
-        if ($user?->gender === 'male') {
-            $query->where('is_women_only', false);
-        }
+        $query->forGender($user?->gender);
 
         $query
             ->when($request->filled('from'),      fn($q) => $q->where('from_name', 'like', "%{$request->from}%"))
