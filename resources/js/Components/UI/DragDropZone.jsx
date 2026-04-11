@@ -1,107 +1,97 @@
-import React, { useState, useCallback } from 'react';
-import Cropper from 'react-easy-crop';
+import React, { useState, useRef, useEffect } from 'react';
+import ReactCrop, { centerCrop, makeAspectCrop, PixelCrop } from 'react-image-crop';
+import 'react-image-crop/dist/ReactCrop.css';
 
-export default function DragDropZone({ onFileSelect, accept = "image/*", label = "قم برفع أو إسقاط الصورة هنا", error = null, preview = null, aspectRatio = 16/9 }) {
+export default function DragDropZone({ onFileSelect, accept = "image/*", label = "قم برفع أو إسقاط الصورة هنا", error = null, preview = null, aspectRatio: initialAspect = null }) {
     const [image, setImage] = useState(preview);
     const [isDragging, setIsDragging] = useState(false);
     const [showEditor, setShowEditor] = useState(false);
-    const [tempFile, setTempFile] = useState(null);
+    const [imgSrc, setImgSrc] = useState('');
+    const imgRef = useRef(null);
     
-    // Cropper State
-    const [crop, setCrop] = useState({ x: 0, y: 0 });
-    const [zoom, setZoom] = useState(1);
+    // Crop State
+    const [crop, setCrop] = useState();
+    const [completedCrop, setCompletedCrop] = useState();
+    const [aspect, setAspect] = useState(initialAspect);
     const [rotation, setRotation] = useState(0);
-    const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
+    const [isCircle, setIsCircle] = useState(false);
 
-    const onFileChange = (e) => {
+    function onSelectFile(e) {
         if (e.target.files && e.target.files.length > 0) {
-            const file = e.target.files[0];
+            setCrop(undefined); // Reset crop
             const reader = new FileReader();
             reader.addEventListener('load', () => {
-                setTempFile(reader.result);
+                setImgSrc(reader.result?.toString() || '');
                 setShowEditor(true);
             });
-            reader.readAsDataURL(file);
+            reader.readAsDataURL(e.target.files[0]);
         }
-    };
+    }
 
-    const handleDrag = (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        if (e.type === "dragenter" || e.type === "dragover") setIsDragging(true);
-        else if (e.type === "dragleave") setIsDragging(false);
-    };
-
-    const handleDrop = (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setIsDragging(false);
-        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-            const file = e.dataTransfer.files[0];
-            const reader = new FileReader();
-            reader.addEventListener('load', () => {
-                setTempFile(reader.result);
-                setShowEditor(true);
-            });
-            reader.readAsDataURL(file);
+    function onImageLoad(e) {
+        imgRef.current = e.currentTarget;
+        if (aspect) {
+            const { width, height } = e.currentTarget;
+            const newCrop = centerCrop(
+                makeAspectCrop({ unit: '%', width: 90 }, aspect, width, height),
+                width,
+                height
+            );
+            setCrop(newCrop);
         }
-    };
-
-    const onCropComplete = useCallback((croppedArea, croppedAreaPixels) => {
-        setCroppedAreaPixels(croppedAreaPixels);
-    }, []);
-
-    const createImage = (url) =>
-        new Promise((resolve, reject) => {
-            const image = new Image();
-            image.addEventListener('load', () => resolve(image));
-            image.addEventListener('error', (error) => reject(error));
-            image.setAttribute('crossOrigin', 'anonymous');
-            image.src = url;
-        });
-
-    const getCroppedImg = async (imageSrc, pixelCrop, rotation = 0) => {
-        const image = await createImage(imageSrc);
-        const canvas = document.createElement('canvas');
-        const ctx = canvas.getContext('2d');
-
-        const rotRad = (rotation * Math.PI) / 180;
-        const { width: bWidth, height: bHeight } = {
-            width: Math.abs(Math.cos(rotRad) * image.width) + Math.abs(Math.sin(rotRad) * image.height),
-            height: Math.abs(Math.sin(rotRad) * image.width) + Math.abs(Math.cos(rotRad) * image.height),
-        };
-
-        canvas.width = bWidth;
-        canvas.height = bHeight;
-
-        ctx.translate(bWidth / 2, bHeight / 2);
-        ctx.rotate(rotRad);
-        ctx.translate(-image.width / 2, -image.height / 2);
-        ctx.drawImage(image, 0, 0);
-
-        const data = ctx.getImageData(pixelCrop.x, pixelCrop.y, pixelCrop.width, pixelCrop.height);
-        canvas.width = pixelCrop.width;
-        canvas.height = pixelCrop.height;
-        ctx.putImageData(data, 0, 0);
-
-        return new Promise((resolve) => {
-            canvas.toBlob((blob) => {
-                resolve(blob);
-            }, 'image/jpeg');
-        });
-    };
+    }
 
     const handleSave = async () => {
-        try {
-            const croppedBlob = await getCroppedImg(tempFile, croppedAreaPixels, rotation);
-            const croppedFile = new File([croppedBlob], "cropped_image.jpg", { type: "image/jpeg" });
-            
-            // Set for preview
-            setImage(URL.createObjectURL(croppedBlob));
-            onFileSelect(croppedFile);
+        if (!completedCrop || !imgRef.current) return;
+
+        const canvas = document.createElement('canvas');
+        const scaleX = imgRef.current.naturalWidth / imgRef.current.width;
+        const scaleY = imgRef.current.naturalHeight / imgRef.current.height;
+        canvas.width = completedCrop.width;
+        canvas.height = completedCrop.height;
+        const ctx = canvas.getContext('2d');
+
+        const pixelRatio = window.devicePixelRatio;
+        canvas.width = completedCrop.width * scaleX;
+        canvas.height = completedCrop.height * scaleY;
+
+        ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+        ctx.imageSmoothingQuality = 'high';
+
+        ctx.drawImage(
+            imgRef.current,
+            completedCrop.x * scaleX,
+            completedCrop.y * scaleY,
+            completedCrop.width * scaleX,
+            completedCrop.height * scaleY,
+            0,
+            0,
+            completedCrop.width * scaleX,
+            completedCrop.height * scaleY
+        );
+
+        canvas.toBlob((blob) => {
+            if (!blob) return;
+            const file = new File([blob], 'cropped_image.jpg', { type: 'image/jpeg' });
+            setImage(URL.createObjectURL(blob));
+            onFileSelect(file);
             setShowEditor(false);
-        } catch (e) {
-            console.error(e);
+        }, 'image/jpeg');
+    };
+
+    const applyAspect = (ratio, circle = false) => {
+        setAspect(ratio);
+        setIsCircle(circle);
+        if (imgRef.current) {
+            const { width, height } = imgRef.current;
+            const newCrop = centerCrop(
+                ratio 
+                    ? makeAspectCrop({ unit: '%', width: 90 }, ratio, width, height)
+                    : { unit: '%', width: 90, height: 90, x: 5, y: 5 },
+                width,
+                height
+            );
+            setCrop(newCrop);
         }
     };
 
@@ -112,11 +102,10 @@ export default function DragDropZone({ onFileSelect, accept = "image/*", label =
                     ${isDragging ? 'border-violet-500 bg-violet-50' : 'border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50'}
                     ${error ? 'border-rose-500 bg-rose-50' : ''}
                     ${image ? 'h-64' : 'h-48'}`}
-                onDragEnter={handleDrag}
-                onDragLeave={handleDrag}
-                onDragOver={handleDrag}
-                onDrop={handleDrop}
-                onClick={!image ? () => document.getElementById('fileInput').click() : undefined}
+                onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={(e) => { e.preventDefault(); setIsDragging(false); onSelectFile({ target: { files: e.dataTransfer.files } }); }}
+                onClick={!image ? () => document.getElementById('cropFile').click() : undefined}
             >
                 {image ? (
                     <div className="w-full h-full relative group">
@@ -124,7 +113,7 @@ export default function DragDropZone({ onFileSelect, accept = "image/*", label =
                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
                             <label className="bg-white text-gray-900 px-4 py-2 rounded-xl text-sm font-bold cursor-pointer shadow-lg hover:bg-gray-100 transition">
                                 تغيير الصورة
-                                <input type="file" id="fileInput" className="hidden" accept={accept} onChange={onFileChange} />
+                                <input type="file" id="cropFile" className="hidden" accept={accept} onChange={onSelectFile} />
                             </label>
                             <button 
                                 type="button"
@@ -142,69 +131,80 @@ export default function DragDropZone({ onFileSelect, accept = "image/*", label =
                         </div>
                         <p className="text-sm font-bold text-gray-700 dark:text-gray-300 text-center">{label}</p>
                         <p className="text-xs text-gray-400 mt-2">اضغط هنا أو اسحب الصورة</p>
-                        <input type="file" id="fileInput" className="hidden" accept={accept} onChange={onFileChange} />
+                        <input type="file" id="cropFile" className="hidden" accept={accept} onChange={onSelectFile} />
                     </div>
                 )}
             </div>
 
             {error && <p className="mt-2 text-xs font-bold text-rose-500 flex items-center gap-1">⚠️ {error}</p>}
 
-            {/* Simple Professional Modal Editor */}
+            {/* Editor Modal */}
             {showEditor && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4 md:p-8">
-                    <div className="bg-white dark:bg-gray-800 w-full max-w-2xl rounded-3xl overflow-hidden shadow-2xl flex flex-col h-[80vh]">
+                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 p-4 overflow-y-auto">
+                    <div className="bg-white dark:bg-gray-800 w-full max-w-4xl rounded-3xl overflow-hidden shadow-2xl flex flex-col animate-in fade-in zoom-in duration-300">
                         <div className="p-6 border-b dark:border-gray-700 flex justify-between items-center bg-gray-50 dark:bg-gray-900/50">
-                            <h3 className="font-black text-gray-900 dark:text-white">تحرير الصورة</h3>
+                            <div>
+                                <h3 className="font-black text-gray-900 dark:text-white">تعديل الصورة</h3>
+                                <p className="text-[10px] text-gray-500 mt-0.5">اسحب الزوايا لتحديد الجزء المطلوب</p>
+                            </div>
                             <button onClick={() => setShowEditor(false)} className="text-gray-400 hover:text-gray-600 text-2xl">×</button>
                         </div>
                         
-                        <div className="relative flex-1 bg-gray-100 dark:bg-gray-900 group">
-                            <Cropper
-                                image={tempFile}
+                        <div className="flex-1 min-h-[400px] flex items-center justify-center bg-gray-100 dark:bg-black/40 overflow-hidden relative">
+                            <ReactCrop
                                 crop={crop}
-                                zoom={zoom}
-                                rotation={rotation}
-                                aspect={aspectRatio}
-                                onCropChange={setCrop}
-                                onZoomChange={setZoom}
-                                onRotationChange={setRotation}
-                                onCropComplete={onCropComplete}
-                            />
+                                onChange={(c) => setCrop(c)}
+                                onComplete={(c) => setCompletedCrop(c)}
+                                aspect={aspect}
+                                circularCrop={isCircle}
+                                className="max-h-[60vh]"
+                            >
+                                <img 
+                                    src={imgSrc} 
+                                    onLoad={onImageLoad} 
+                                    style={{ transform: `rotate(${rotation}deg)` }}
+                                    className="max-h-[60vh] object-contain"
+                                />
+                            </ReactCrop>
                         </div>
 
-                        <div className="p-8 space-y-6">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div>
-                                    <label className="block text-xs font-bold text-gray-500 mb-2">التقريب (Zoom)</label>
-                                    <input 
-                                        type="range" value={zoom} min={1} max={3} step={0.1} 
-                                        onChange={(e) => setZoom(e.target.value)} 
-                                        className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-violet-600" 
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-xs font-bold text-gray-500 mb-2">التدوير (Rotation)</label>
-                                    <input 
-                                        type="range" value={rotation} min={0} max={360} step={1} 
-                                        onChange={(e) => setRotation(e.target.value)} 
-                                        className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-violet-600" 
-                                    />
-                                </div>
+                        <div className="p-6 space-y-6">
+                            {/* Ratios */}
+                            <div className="flex flex-wrap gap-2 justify-center">
+                                <button onClick={() => applyAspect(null, false)} className={`px-4 py-1.5 rounded-lg text-xs font-bold transition ${!aspect && !isCircle ? 'bg-violet-600 text-white' : 'bg-gray-100 text-gray-600'}`}>حر (Custom)</button>
+                                <button onClick={() => applyAspect(1, false)} className={`px-4 py-1.5 rounded-lg text-xs font-bold transition ${aspect === 1 && !isCircle ? 'bg-violet-600 text-white' : 'bg-gray-100 text-gray-600'}`}>مربع (1:1)</button>
+                                <button onClick={() => applyAspect(16/9, false)} className={`px-4 py-1.5 rounded-lg text-xs font-bold transition ${aspect === 16/9 ? 'bg-violet-600 text-white' : 'bg-gray-100 text-gray-600'}`}>16:9</button>
+                                <button onClick={() => applyAspect(9/16, false)} className={`px-4 py-1.5 rounded-lg text-xs font-bold transition ${aspect === 9/16 ? 'bg-violet-600 text-white' : 'bg-gray-100 text-gray-600'}`}>9:16</button>
+                                <button onClick={() => applyAspect(1, true)} className={`px-4 py-1.5 rounded-lg text-xs font-bold transition ${isCircle ? 'bg-violet-600 text-white' : 'bg-gray-100 text-gray-600'}`}>دائرة (Circle)</button>
                             </div>
 
-                            <div className="flex gap-4">
-                                <button 
-                                    onClick={handleSave}
-                                    className="flex-1 bg-violet-600 hover:bg-violet-700 text-white font-bold py-4 rounded-2xl shadow-xl shadow-violet-500/20 transition-all transform hover:-translate-y-0.5 active:scale-95"
-                                >
-                                    حفظ التعديلات ✅
-                                </button>
-                                <button 
-                                    onClick={() => setShowEditor(false)}
-                                    className="px-8 border-2 border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 font-bold rounded-2xl hover:bg-gray-50 dark:hover:bg-gray-700 transition"
-                                >
-                                    إلغاء
-                                </button>
+                            <div className="flex items-center gap-6">
+                                <div className="flex-1">
+                                    <label className="block text-[10px] font-bold text-gray-400 mb-2 uppercase tracking-widest text-center">التدوير (Rotation)</label>
+                                    <input 
+                                        type="range" value={rotation} min={0} max={360} step={90} 
+                                        onChange={(e) => setRotation(parseInt(e.target.value))} 
+                                        className="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-violet-600" 
+                                    />
+                                    <div className="flex justify-between mt-1 text-[8px] text-gray-400 font-mono">
+                                        <span>0°</span><span>90°</span><span>180°</span><span>270°</span><span>360°</span>
+                                    </div>
+                                </div>
+                                
+                                <div className="flex gap-3 shrink-0">
+                                    <button 
+                                        onClick={handleSave}
+                                        className="bg-violet-600 hover:bg-violet-700 text-white font-bold px-8 py-3 rounded-2xl shadow-xl shadow-violet-500/20 transition-all active:scale-95"
+                                    >
+                                        قص وحفظ ✅
+                                    </button>
+                                    <button 
+                                        onClick={() => setShowEditor(false)}
+                                        className="px-6 border-2 border-gray-100 dark:border-gray-700 text-gray-500 font-bold rounded-2xl hover:bg-gray-50 transition"
+                                    >
+                                        إلغاء
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
