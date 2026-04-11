@@ -44,11 +44,15 @@ export default function AuthenticatedLayout({ header, children }) {
         channel.listen('.new-notification', (e) => {
             setUnreadCount(c => c + 1);
             setLiveToast({
-                emoji: e.type === 'new_booking' ? '🎫' : e.type === 'booking_confirmed' ? '✅' : '🔔',
+                emoji: e.type === 'new_booking' ? '🎫' : 
+                       e.type === 'booking_confirmed' ? '✅' : 
+                       e.type === 'booking_cancelled' ? '❌' : '🔔',
                 text: e.type === 'new_booking'
                     ? `حجز جديد من ${e.data?.passenger_name}`
                     : e.type === 'booking_confirmed'
                     ? 'تم تأكيد حجزك!'
+                    : e.type === 'booking_cancelled'
+                    ? (e.data?.by === 'passenger' ? 'قام راكب بإلغاء حجزه في رحلتك' : 'للأسف، قام السائق بإلغاء حجزك')
                     : 'لديك إشعار جديد',
                 href: route('notifications.index')
             });

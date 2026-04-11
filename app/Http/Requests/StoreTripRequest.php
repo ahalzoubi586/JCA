@@ -29,7 +29,7 @@ class StoreTripRequest extends FormRequest
             'is_women_only'   => 'boolean',
             'recurrence_type' => 'in:none,daily,weekly',
             'recurrence_days' => 'nullable|array',
-            'recurrence_end'  => 'nullable|date|after:departure_time',
+            'recurrence_end_date' => 'nullable|date|after:departure_time',
             'notes'           => 'nullable|string|max:500',
             
             // For waypoints

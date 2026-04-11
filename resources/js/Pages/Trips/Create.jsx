@@ -23,6 +23,9 @@ export default function Create({ vehicles }) {
         available_seats: 4,
         price_per_seat: 1.5,
         is_women_only: false,
+        recurrence_type: 'none',
+        recurrence_days: [],
+        recurrence_end_date: '',
     });
 
     const { auth } = usePage().props;
@@ -167,6 +170,76 @@ export default function Create({ vehicles }) {
                                     label="وقت الانطلاق"
                                 />
                             </div>
+
+                            {/* Recurrence Options */}
+                            {!data.leave_now && (
+                                <div className="mt-12 pt-10 border-t border-gray-200 dark:border-gray-700">
+                                    <div className="flex items-center gap-4 mb-6">
+                                        <div className="w-10 h-10 bg-violet-100 dark:bg-violet-900/30 rounded-xl flex items-center justify-center text-xl">🔄</div>
+                                        <h5 className="font-black text-lg text-gray-900 dark:text-white">تكرار الرحلة (اختياري)</h5>
+                                    </div>
+
+                                    <div className="grid md:grid-cols-2 gap-8">
+                                        <Select 
+                                            label="نمط التكرار"
+                                            value={data.recurrence_type}
+                                            onChange={e => setData('recurrence_type', e.target.value)}
+                                        >
+                                            <option value="none">مرة واحدة فقط</option>
+                                            <option value="daily">يومياً</option>
+                                            <option value="weekly">أسبوعياً (أيام محددة)</option>
+                                        </Select>
+
+                                        {data.recurrence_type !== 'none' && (
+                                            <Input 
+                                                label="تاريخ انتهاء التكرار"
+                                                type="date"
+                                                min={data.departure_date}
+                                                value={data.recurrence_end_date}
+                                                onChange={e => setData('recurrence_end_date', e.target.value)}
+                                                required
+                                            />
+                                        )}
+                                    </div>
+
+                                    {data.recurrence_type === 'weekly' && (
+                                        <div className="mt-8">
+                                            <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-3">اختر أيام الأسبوع:</label>
+                                            <div className="flex flex-wrap gap-2">
+                                                {[
+                                                    { id: 0, name: 'الأحد' },
+                                                    { id: 1, name: 'الاثنين' },
+                                                    { id: 2, name: 'الثلاثاء' },
+                                                    { id: 3, name: 'الأربعاء' },
+                                                    { id: 4, name: 'الخميس' },
+                                                    { id: 5, name: 'الجمعة' },
+                                                    { id: 6, name: 'السبت' },
+                                                ].map((day) => (
+                                                    <button
+                                                        key={day.id}
+                                                        type="button"
+                                                        onClick={() => {
+                                                            const newDays = data.recurrence_days.includes(day.id)
+                                                                ? data.recurrence_days.filter(d => d !== day.id)
+                                                                : [...data.recurrence_days, day.id];
+                                                            setData('recurrence_days', newDays);
+                                                        }}
+                                                        className={`px-4 py-2 rounded-xl text-xs font-black transition-all border ${
+                                                            data.recurrence_days.includes(day.id)
+                                                                ? 'bg-violet-600 border-violet-600 text-white shadow-lg shadow-violet-600/30'
+                                                                : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-500 hover:border-violet-300'
+                                                        }`}
+                                                    >
+                                                        {day.name}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                            {errors.recurrence_days && <p className="text-xs text-red-500 mt-1">{errors.recurrence_days}</p>}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
                             {errors.departure_time && <p className="mt-6 text-rose-500 text-sm font-black bg-white dark:bg-gray-800 p-4 rounded-3xl border border-rose-100 dark:border-rose-900/30 text-center shadow-sm">⚠️ {errors.departure_time}</p>}
                         </section>
 
