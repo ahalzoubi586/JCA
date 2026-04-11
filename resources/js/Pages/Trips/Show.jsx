@@ -314,7 +314,7 @@ export default function Show({ trip: tripData, userBooking, hadCancelledBooking,
                                             const showAvatar = idx === 0 || messages[idx-1].sender_id !== msg.sender_id;
 
                                             return (
-                                                <div key={msg.id || idx} className={`flex ${isMine ? 'flex-row-reverse' : 'flex-row'} items-start gap-3 animate-in fade-in slide-in-from-bottom-2 duration-300`}>
+                                                <div key={msg.id || idx} className={`flex ${isMine ? 'flex-row' : 'flex-row-reverse'} items-start gap-3 animate-in fade-in slide-in-from-bottom-2 duration-300`}>
                                                     {/* Profile Pic Beside Message */}
                                                     <div className={`flex-shrink-0 transition-opacity duration-300 ${showAvatar ? 'opacity-100' : 'opacity-0'}`}>
                                                         <img 
@@ -324,7 +324,7 @@ export default function Show({ trip: tripData, userBooking, hadCancelledBooking,
                                                         />
                                                     </div>
                                                     
-                                                    <div className={`flex flex-col ${isMine ? 'items-end' : 'items-start'} max-w-[80%]`}>
+                                                    <div className={`flex flex-col ${isMine ? 'items-start' : 'items-end'} max-w-[80%]`}>
                                                         {showAvatar && !isMine && (
                                                             <span className="text-[10px] font-black text-violet-600 dark:text-violet-400 mb-1 px-1">{msg.sender.name}</span>
                                                         )}
