@@ -1,8 +1,10 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, router } from '@inertiajs/react';
 import Card from '@/Components/UI/Card';
 import TripCard from '@/Components/UI/TripCard';
-import { useState } from 'react';
+import Input from '@/Components/UI/Input';
+import Button from '@/Components/UI/Button';
+import React from 'react';
 
 export default function Index({ auth, trips, filters }) {
     const { data, setData, get, processing } = useForm({
@@ -18,138 +20,151 @@ export default function Index({ auth, trips, filters }) {
         get(route('trips.index'), { preserveState: true });
     };
 
+    const clearFilters = () => {
+        router.get(route('trips.index'));
+    };
+
     return (
         <AuthenticatedLayout
-            header={<h2 className="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200">الرحلات المتاحة</h2>}
+            header={<h2 className="text-xl font-black leading-tight text-gray-800 dark:text-gray-200">اكتشف الرحلات المتاحة</h2>}
         >
             <Head title="الرحلات المتاحة" />
 
-            <div className="py-12">
-                <div className="mx-auto max-w-7xl sm:px-6 lg:px-8 space-y-6 flex flex-col md:flex-row gap-6">
+            <div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="flex flex-col lg:flex-row gap-8">
                     
                     {/* Filters Sidebar */}
-                    <div className="w-full md:w-1/3">
-                        <div className="bg-white p-6 shadow sm:rounded-lg dark:bg-gray-800 border dark:border-gray-700">
-                            <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-4">تصفية الرحلات</h3>
-                            <form onSubmit={submit} className="space-y-4">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">من</label>
-                                    <input 
-                                        type="text" 
-                                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white sm:text-sm"
-                                        value={data.from}
-                                        onChange={e => setData('from', e.target.value)}
-                                        placeholder="عمان..."
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">إلى</label>
-                                    <input 
-                                        type="text" 
-                                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white sm:text-sm"
-                                        value={data.to}
-                                        onChange={e => setData('to', e.target.value)}
-                                        placeholder="الزرقاء..."
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">التاريخ</label>
-                                    <input 
-                                        type="date" 
-                                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white sm:text-sm"
-                                        value={data.date}
-                                        onChange={e => setData('date', e.target.value)}
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">السعر الأقصى (د.أ)</label>
-                                    <input 
-                                        type="number" 
-                                        step="0.5"
-                                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white sm:text-sm"
-                                        value={data.max_price}
-                                        onChange={e => setData('max_price', e.target.value)}
-                                    />
-                                </div>
+                    <aside className="w-full lg:w-80 shrink-0">
+                        <Card className="p-6 sticky top-24">
+                            <div className="flex items-center gap-2 mb-6">
+                                <span className="text-xl">🔍</span>
+                                <h3 className="text-lg font-black text-gray-900 dark:text-white">تصفية البحث</h3>
+                            </div>
+
+                            <form onSubmit={submit} className="space-y-6">
+                                <Input 
+                                    label="نقطة الانطلاق (من)"
+                                    value={data.from}
+                                    onChange={e => setData('from', e.target.value)}
+                                    placeholder="مثلاً: عمان..."
+                                    iconRight="📍"
+                                />
+                                
+                                <Input 
+                                    label="الوجهة (إلى)"
+                                    value={data.to}
+                                    onChange={e => setData('to', e.target.value)}
+                                    placeholder="مثلاً: العقبة..."
+                                    iconRight="🏁"
+                                />
+
+                                <Input 
+                                    label="تاريخ الرحلة"
+                                    type="date"
+                                    value={data.date}
+                                    onChange={e => setData('date', e.target.value)}
+                                    iconRight="📅"
+                                />
+
+                                <Input 
+                                    label="السعر الأقصى"
+                                    type="number"
+                                    value={data.max_price}
+                                    onChange={e => setData('max_price', e.target.value)}
+                                    placeholder="0.00"
+                                    iconRight="💵"
+                                />
+
                                 {auth.user?.gender === 'female' && (
-                                    <div className="flex items-center">
+                                    <div className="flex items-center gap-3 p-3 bg-pink-50 dark:bg-pink-900/10 rounded-xl border border-pink-100 dark:border-pink-900/30">
                                         <input 
                                             type="checkbox" 
                                             id="women_only"
-                                            className="h-4 w-4 rounded border-gray-300 text-pink-600 focus:ring-pink-500 dark:border-gray-600 dark:bg-gray-700"
+                                            className="h-5 w-5 rounded-lg border-pink-300 text-pink-600 focus:ring-pink-500 transition-all cursor-pointer"
                                             checked={data.women_only}
                                             onChange={e => setData('women_only', e.target.checked)}
                                         />
-                                        <label htmlFor="women_only" className="ml-2 block text-sm text-pink-600 font-bold mr-2">
-                                            سيدات فقط 👩
+                                        <label htmlFor="women_only" className="text-sm font-black text-pink-700 dark:text-pink-400 cursor-pointer select-none">
+                                            رحلات للسيدات فقط 👩
                                         </label>
                                     </div>
                                 )}
-                                <div className="pt-4 flex gap-2">
-                                    <button type="submit" disabled={processing} className="flex-1 justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-600">
-                                        بحث
-                                    </button>
-                                    <Link href={route('trips.index')} className="py-2 px-4 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600 dark:hover:bg-gray-600">
-                                        إلغاء
-                                    </Link>
+
+                                <div className="flex flex-col gap-3 pt-4">
+                                    <Button type="submit" processing={processing} iconRight="🔍">
+                                        بحث عن رحلات
+                                    </Button>
+                                    <Button variant="ghost" type="button" onClick={clearFilters} iconRight="🔄">
+                                        مسح عوامل التصفية
+                                    </Button>
                                 </div>
                             </form>
-                        </div>
-                    </div>
+                        </Card>
+                    </aside>
 
                     {/* Trips List */}
-                    <div className="w-full md:w-2/3">
-                        <div className="flex justify-between items-center mb-4">
-                            <p className="text-gray-500 dark:text-gray-400">تم العثور على {trips.meta?.total || trips.data.length} رحلة</p>
-                            <Link href={route('trips.create')} className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-violet-600 hover:bg-violet-700 focus:outline-none dark:bg-violet-500 dark:hover:bg-violet-600">
-                                + إضافة رحلة
-                            </Link>
+                    <div className="flex-1">
+                        <div className="flex flex-col sm:flex-row justify-between items-center mb-8 gap-4">
+                            <div>
+                                <h4 className="text-xl font-black text-gray-900 dark:text-white">نتائج البحث</h4>
+                                <p className="text-sm text-gray-500 font-medium">تم العثور على {trips.total || trips.data.length} رحلة مفعّلة</p>
+                            </div>
+                            <Button 
+                                as={Link} 
+                                href={route('trips.create')} 
+                                size="sm" 
+                                iconRight="➕"
+                            >
+                                إضافة رحلة جديدة
+                            </Button>
                         </div>
 
                         {trips.data.length > 0 ? (
-                            <div className="space-y-4">
+                            <div className="space-y-6">
                                 {trips.data.map(trip => (
                                     <TripCard 
                                         key={trip.id}
                                         trip={trip}
-                                        actionLabel="التفاصيل والحجز"
+                                        actionLabel="عرض التفاصيل والحجز"
                                         actionUrl={route('trips.show', trip.id)}
                                         variant="passenger"
-                                        className="bg-white"
                                     />
                                 ))}
                             </div>
                         ) : (
-                            <div className="bg-white p-10 text-center shadow sm:rounded-lg dark:bg-gray-800 border dark:border-gray-700">
-                                <p className="text-gray-500 dark:text-gray-400">لم يتم العثور على رحلات تطابق بحثك.</p>
-                                <button
-                                    onClick={() => setData({ from: '', to: '', date: '', max_price: '', women_only: false })}
-                                    className="mt-4 text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 text-sm font-medium"
-                                >
-                                    مسح عوامل التصفية
-                                </button>
-                            </div>
+                            <Card className="p-16 text-center">
+                                <div className="text-6xl mb-6">🏜️</div>
+                                <h3 className="text-xl font-black text-gray-900 dark:text-white mb-2">لا توجد نتائج!</h3>
+                                <p className="text-gray-500 dark:text-gray-400 max-w-sm mx-auto mb-8 font-medium">
+                                    للأسف لم نجد أي رحلات تطابق معايير بحثك حالياً. حاول تغيير الفلاتر أو مسحها للبحث من جديد.
+                                </p>
+                                <Button variant="secondary" onClick={clearFilters} iconRight="🔄">
+                                    إعادة ضبط البحث
+                                </Button>
+                            </Card>
                         )}
 
                         {/* Pagination */}
-                        {trips.meta && trips.meta.last_page > 1 && (
-                            <div className="mt-6 flex justify-center gap-2">
-                                {trips.meta.links.map((link, k) => (
+                        {trips.links && trips.last_page > 1 && (
+                            <div className="mt-12 flex justify-center items-center gap-2 flex-wrap">
+                                {trips.links.map((link, k) => (
                                     <Link
                                         key={k}
                                         href={link.url || '#'}
                                         dangerouslySetInnerHTML={{ __html: link.label }}
-                                        className={`px-4 py-2 border rounded-md text-sm font-medium ${
-                                            link.active 
-                                                ? 'bg-indigo-600 text-white border-indigo-600 dark:bg-indigo-500 dark:border-indigo-500' 
-                                                : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600 dark:hover:bg-gray-700'
-                                        } ${!link.url ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                        className={`
+                                            px-4 py-2 rounded-xl text-sm font-black transition-all
+                                            ${link.active 
+                                                ? 'bg-violet-600 text-white shadow-lg shadow-violet-500/20' 
+                                                : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-violet-50 dark:hover:bg-violet-900/20'
+                                            }
+                                            ${!link.url ? 'opacity-30 cursor-not-allowed' : ''}
+                                        `}
                                     />
                                 ))}
                             </div>
                         )}
                     </div>
-                    
                 </div>
             </div>
         </AuthenticatedLayout>
