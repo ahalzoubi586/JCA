@@ -150,6 +150,19 @@ export default function Show({ trip: tripData, userBooking, hadCancelledBooking,
         }
     }, [trip.id, auth.user, booking]);
 
+    const scrollToBottom = () => {
+        if (chatBoxRef.current) {
+            chatBoxRef.current.scrollTo({
+                top: chatBoxRef.current.scrollHeight,
+                behavior: 'smooth'
+            });
+        }
+    };
+
+    useEffect(() => {
+        scrollToBottom();
+    }, [messages]);
+
     // Send Message
     const sendMessage = async (e) => {
         e.preventDefault();
@@ -168,7 +181,6 @@ export default function Show({ trip: tripData, userBooking, hadCancelledBooking,
         };
         
         setMessages(prev => [...prev, tempMsg]);
-        setTimeout(() => chatBoxRef.current.scrollTop = chatBoxRef.current.scrollHeight, 100);
 
         try {
             await axios.post(`/trips/${trip.id}/messages`, { body });
