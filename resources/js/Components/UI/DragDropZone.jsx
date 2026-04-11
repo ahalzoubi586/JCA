@@ -1,158 +1,212 @@
-import React, { useState, useRef } from 'react';
-import FilerobotImageEditor, { TABS, TOOLS } from 'react-filerobot-image-editor';
+import React, { useState, useCallback } from 'react';
+import Cropper from 'react-easy-crop';
 
-export default function DragDropZone({ onFileSelect, accept = "image/*", label = "قم برفع أو إسقاط الصورة هنا", error = null, preview = null, aspectRatio = null }) {
+export default function DragDropZone({ onFileSelect, accept = "image/*", label = "قم برفع أو إسقاط الصورة هنا", error = null, preview = null, aspectRatio = 16/9 }) {
+    const [image, setImage] = useState(preview);
     const [isDragging, setIsDragging] = useState(false);
-    const [localPreview, setLocalPreview] = useState(preview);
-    const fileInputRef = useRef(null);
+    const [showEditor, setShowEditor] = useState(false);
+    const [tempFile, setTempFile] = useState(null);
+    
+    // Cropper State
+    const [crop, setCrop] = useState({ x: 0, y: 0 });
+    const [zoom, setZoom] = useState(1);
+    const [rotation, setRotation] = useState(0);
+    const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
 
-    // Editor States
-    const [isEditing, setIsEditing] = useState(false);
-    const [imageSrc, setImageSrc] = useState(null);
-
-    const handleDragOver = (e) => {
-        e.preventDefault();
-        setIsDragging(true);
+    const onFileChange = (e) => {
+        if (e.target.files && e.target.files.length > 0) {
+            const file = e.target.files[0];
+            const reader = new FileReader();
+            reader.addEventListener('load', () => {
+                setTempFile(reader.result);
+                setShowEditor(true);
+            });
+            reader.readAsDataURL(file);
+        }
     };
 
-    const handleDragLeave = (e) => {
+    const handleDrag = (e) => {
         e.preventDefault();
-        setIsDragging(false);
+        e.stopPropagation();
+        if (e.type === "dragenter" || e.type === "dragover") setIsDragging(true);
+        else if (e.type === "dragleave") setIsDragging(false);
     };
 
     const handleDrop = (e) => {
         e.preventDefault();
+        e.stopPropagation();
         setIsDragging(false);
-        const file = e.dataTransfer.files[0];
-        if (file) processFile(file);
-    };
-
-    const handleFileChange = (e) => {
-        const file = e.target.files[0];
-        if (file) processFile(file);
-    };
-
-    const processFile = (file) => {
-        if (accept.includes('image/') && !file.type.startsWith('image/')) {
-            alert('الرجاء اختيار ملف صورة صالح.');
-            return;
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+            const file = e.dataTransfer.files[0];
+            const reader = new FileReader();
+            reader.addEventListener('load', () => {
+                setTempFile(reader.result);
+                setShowEditor(true);
+            });
+            reader.readAsDataURL(file);
         }
-
-        // If not an image, pass directly
-        if (!file.type.startsWith('image/')) {
-            onFileSelect(file);
-            return;
-        }
-
-        const objectUrl = URL.createObjectURL(file);
-        setImageSrc(objectUrl);
-        setIsEditing(true);
     };
 
-    const handleSave = async (editedImageObject) => {
+    const onCropComplete = useCallback((croppedArea, croppedAreaPixels) => {
+        setCroppedAreaPixels(croppedAreaPixels);
+    }, []);
+
+    const createImage = (url) =>
+        new Promise((resolve, reject) => {
+            const image = new Image();
+            image.addEventListener('load', () => resolve(image));
+            image.addEventListener('error', (error) => reject(error));
+            image.setAttribute('crossOrigin', 'anonymous');
+            image.src = url;
+        });
+
+    const getCroppedImg = async (imageSrc, pixelCrop, rotation = 0) => {
+        const image = await createImage(imageSrc);
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+
+        const rotRad = (rotation * Math.PI) / 180;
+        const { width: bWidth, height: bHeight } = {
+            width: Math.abs(Math.cos(rotRad) * image.width) + Math.abs(Math.sin(rotRad) * image.height),
+            height: Math.abs(Math.sin(rotRad) * image.width) + Math.abs(Math.cos(rotRad) * image.height),
+        };
+
+        canvas.width = bWidth;
+        canvas.height = bHeight;
+
+        ctx.translate(bWidth / 2, bHeight / 2);
+        ctx.rotate(rotRad);
+        ctx.translate(-image.width / 2, -image.height / 2);
+        ctx.drawImage(image, 0, 0);
+
+        const data = ctx.getImageData(pixelCrop.x, pixelCrop.y, pixelCrop.width, pixelCrop.height);
+        canvas.width = pixelCrop.width;
+        canvas.height = pixelCrop.height;
+        ctx.putImageData(data, 0, 0);
+
+        return new Promise((resolve) => {
+            canvas.toBlob((blob) => {
+                resolve(blob);
+            }, 'image/jpeg');
+        });
+    };
+
+    const handleSave = async () => {
         try {
-            // Fetch base64 to convert to Blob -> File
-            const response = await fetch(editedImageObject.imageBase64);
-            const blob = await response.blob();
-            const ext = editedImageObject.extension || 'jpeg';
-            const filename = editedImageObject.name || `edited_image.${ext}`;
-            const file = new File([blob], filename, { type: `image/${ext}` });
-
-            const objectUrl = URL.createObjectURL(file);
-            setLocalPreview(objectUrl);
-            onFileSelect(file);
-            setIsEditing(false);
+            const croppedBlob = await getCroppedImg(tempFile, croppedAreaPixels, rotation);
+            const croppedFile = new File([croppedBlob], "cropped_image.jpg", { type: "image/jpeg" });
+            
+            // Set for preview
+            setImage(URL.createObjectURL(croppedBlob));
+            onFileSelect(croppedFile);
+            setShowEditor(false);
         } catch (e) {
             console.error(e);
-            alert("حدث خطأ أثناء حفظ الصورة المتعدلة.");
         }
-    };
-
-    const handleClose = () => {
-        setIsEditing(false);
-        setImageSrc(null);
-        if (fileInputRef.current) fileInputRef.current.value = '';
     };
 
     return (
-        <div className="w-full relative">
+        <div className="w-full">
             <div 
-                className={`relative flex flex-col items-center justify-center w-full h-48 border-2 border-dashed rounded-2xl cursor-pointer transition-all ${
-                    isDragging 
-                        ? 'border-violet-500 bg-violet-50 dark:bg-violet-900/20' 
-                        : error 
-                            ? 'border-rose-400 bg-rose-50 dark:bg-rose-900/10' 
-                            : 'border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700/50 hover:border-violet-400'
-                }`}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
+                className={`relative group border-2 border-dashed rounded-2xl transition-all duration-300 overflow-hidden
+                    ${isDragging ? 'border-violet-500 bg-violet-50' : 'border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50'}
+                    ${error ? 'border-rose-500 bg-rose-50' : ''}
+                    ${image ? 'h-64' : 'h-48'}`}
+                onDragEnter={handleDrag}
+                onDragLeave={handleDrag}
+                onDragOver={handleDrag}
                 onDrop={handleDrop}
-                onClick={() => fileInputRef.current?.click()}
+                onClick={!image ? () => document.getElementById('fileInput').click() : undefined}
             >
-                {localPreview ? (
-                    <div className="absolute inset-0 p-2">
-                        <img src={localPreview} className="w-full h-full object-cover rounded-xl" alt="Preview" />
-                        <div className="absolute inset-0 bg-black/40 opacity-0 hover:opacity-100 transition-opacity rounded-xl flex items-center justify-center">
-                            <span className="text-white font-bold bg-black/50 px-4 py-2 rounded-lg">تغيير الصورة</span>
+                {image ? (
+                    <div className="w-full h-full relative group">
+                        <img src={image} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" alt="Preview" />
+                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
+                            <label className="bg-white text-gray-900 px-4 py-2 rounded-xl text-sm font-bold cursor-pointer shadow-lg hover:bg-gray-100 transition">
+                                تغيير الصورة
+                                <input type="file" id="fileInput" className="hidden" accept={accept} onChange={onFileChange} />
+                            </label>
+                            <button 
+                                type="button"
+                                onClick={(e) => { e.stopPropagation(); setImage(null); onFileSelect(null); }}
+                                className="bg-rose-500 text-white p-2 rounded-xl shadow-lg hover:bg-rose-600 transition"
+                            >
+                                🗑️
+                            </button>
                         </div>
                     </div>
                 ) : (
-                    <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                        <svg className={`w-10 h-10 mb-3 ${isDragging ? 'text-violet-500' : 'text-gray-400'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
-                        </svg>
-                        <p className="mb-2 text-sm font-bold text-gray-700 dark:text-gray-300">
-                            {label}
-                        </p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">PNG, JPG أو GIF (الحد الأقصى: 5MB)</p>
+                    <div className="w-full h-full flex flex-col items-center justify-center cursor-pointer p-6">
+                        <div className="w-16 h-16 bg-white dark:bg-gray-800 rounded-2xl shadow-sm flex items-center justify-center text-3xl mb-4 group-hover:scale-110 transition-transform">
+                            📸
+                        </div>
+                        <p className="text-sm font-bold text-gray-700 dark:text-gray-300 text-center">{label}</p>
+                        <p className="text-xs text-gray-400 mt-2">اضغط هنا أو اسحب الصورة</p>
+                        <input type="file" id="fileInput" className="hidden" accept={accept} onChange={onFileChange} />
                     </div>
                 )}
-                
-                <input 
-                    ref={fileInputRef}
-                    type="file" 
-                    className="hidden" 
-                    accept={accept} 
-                    onChange={handleFileChange}
-                />
             </div>
-            {error && <p className="text-rose-500 text-xs mt-2 font-bold">{error}</p>}
 
-            {/* Filerobot Editor Modal Popup */}
-            {isEditing && imageSrc && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90">
-                    <div className="w-full h-full max-w-6xl max-h-screen relative shadow-2xl overflow-hidden flex flex-col bg-white dark:bg-gray-900 border dark:border-gray-700" dir="ltr">
-                        <FilerobotImageEditor
-                            source={imageSrc}
-                            onSave={handleSave}
-                            onClose={handleClose}
-                            annotationsCommon={{
-                                fill: '#7c3aed',
-                            }}
-                            theme={{
-                                palette: {
-                                    'bg-primary-active': '#ede9fe',
-                                    'accent-primary': '#7c3aed',
-                                    'accent-primary-hover': '#6d28d9',
-                                    'accent-primary-active': '#5b21b6',
-                                }
-                            }}
-                            tabsIds={[TABS.ADJUST, TABS.FINETUNE, TABS.FILTERS, TABS.ANNOTATE, TABS.WATERMARK]}
-                            defaultTabId={TABS.ADJUST}
-                            defaultToolId={TOOLS.CROP}
-                            Crop={{
-                                presetsItems: aspectRatio ? [
-                                    { titleKey: 'Custom Ratio', ratio: aspectRatio },
-                                    { titleKey: 'Free Crop', ratio: 0 }
-                                ] : [
-                                    { titleKey: 'Free Crop', ratio: 0 },
-                                    { titleKey: 'Square', ratio: 1 },
-                                    { titleKey: '16:9', ratio: 16 / 9 },
-                                    { titleKey: '4:3', ratio: 4 / 3 },
-                                ],
-                                autoBoundarySize: true,
-                            }}
-                        />
+            {error && <p className="mt-2 text-xs font-bold text-rose-500 flex items-center gap-1">⚠️ {error}</p>}
+
+            {/* Simple Professional Modal Editor */}
+            {showEditor && (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4 md:p-8">
+                    <div className="bg-white dark:bg-gray-800 w-full max-w-2xl rounded-3xl overflow-hidden shadow-2xl flex flex-col h-[80vh]">
+                        <div className="p-6 border-b dark:border-gray-700 flex justify-between items-center bg-gray-50 dark:bg-gray-900/50">
+                            <h3 className="font-black text-gray-900 dark:text-white">تحرير الصورة</h3>
+                            <button onClick={() => setShowEditor(false)} className="text-gray-400 hover:text-gray-600 text-2xl">×</button>
+                        </div>
+                        
+                        <div className="relative flex-1 bg-gray-100 dark:bg-gray-900 group">
+                            <Cropper
+                                image={tempFile}
+                                crop={crop}
+                                zoom={zoom}
+                                rotation={rotation}
+                                aspect={aspectRatio}
+                                onCropChange={setCrop}
+                                onZoomChange={setZoom}
+                                onRotationChange={setRotation}
+                                onCropComplete={onCropComplete}
+                            />
+                        </div>
+
+                        <div className="p-8 space-y-6">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label className="block text-xs font-bold text-gray-500 mb-2">التقريب (Zoom)</label>
+                                    <input 
+                                        type="range" value={zoom} min={1} max={3} step={0.1} 
+                                        onChange={(e) => setZoom(e.target.value)} 
+                                        className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-violet-600" 
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-bold text-gray-500 mb-2">التدوير (Rotation)</label>
+                                    <input 
+                                        type="range" value={rotation} min={0} max={360} step={1} 
+                                        onChange={(e) => setRotation(e.target.value)} 
+                                        className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-violet-600" 
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="flex gap-4">
+                                <button 
+                                    onClick={handleSave}
+                                    className="flex-1 bg-violet-600 hover:bg-violet-700 text-white font-bold py-4 rounded-2xl shadow-xl shadow-violet-500/20 transition-all transform hover:-translate-y-0.5 active:scale-95"
+                                >
+                                    حفظ التعديلات ✅
+                                </button>
+                                <button 
+                                    onClick={() => setShowEditor(false)}
+                                    className="px-8 border-2 border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 font-bold rounded-2xl hover:bg-gray-50 dark:hover:bg-gray-700 transition"
+                                >
+                                    إلغاء
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             )}
