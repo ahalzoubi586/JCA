@@ -4,23 +4,23 @@ export default function Switch({ label, description, checked, onChange, icon, co
     const colorMap = {
         violet: { 
             peer: 'peer-checked:bg-violet-600', 
-            bg: 'bg-violet-50/50 dark:bg-violet-900/10 border-violet-100 dark:border-violet-800/50' 
+            bg: 'bg-violet-100/80 dark:bg-violet-900 border-violet-200 dark:border-violet-700/50' 
         },
         emerald: { 
             peer: 'peer-checked:bg-emerald-500', 
-            bg: 'bg-emerald-50/50 dark:bg-emerald-900/10 border-emerald-100 dark:border-emerald-800/50' 
+            bg: 'bg-emerald-100/80 dark:bg-emerald-900 border-emerald-200 dark:border-emerald-700/50' 
         },
         pink: { 
             peer: 'peer-checked:bg-pink-500', 
-            bg: 'bg-pink-50/50 dark:bg-pink-900/10 border-pink-100 dark:border-pink-800/50' 
+            bg: 'bg-pink-100/80 dark:bg-pink-900 border-pink-200 dark:border-pink-700/50' 
         },
         amber: { 
             peer: 'peer-checked:bg-amber-500', 
-            bg: 'bg-amber-50/50 dark:bg-amber-900/10 border-amber-100 dark:border-amber-800/50' 
+            bg: 'bg-amber-100/80 dark:bg-amber-900 border-amber-200 dark:border-amber-700/50' 
         },
         indigo: { 
             peer: 'peer-checked:bg-indigo-600', 
-            bg: 'bg-indigo-50/50 dark:bg-indigo-900/10 border-indigo-100 dark:border-indigo-800/50' 
+            bg: 'bg-indigo-100/80 dark:bg-indigo-900 border-indigo-200 dark:border-indigo-700/50' 
         }
     };
 
