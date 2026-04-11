@@ -102,23 +102,23 @@ class User extends Authenticatable implements JWTSubject
     {
         $count = 0;
         
-        // Unread as driver
-        $this->tripsAsDriver->each(function($trip) use (&$count) {
-            $query = $trip->messages()->where('sender_id', '!=', $this->id);
+        // 1. Unread as driver (Fresh query)
+        foreach($this->tripsAsDriver()->get(['id', 'driver_last_read_at']) as $trip) {
+            $query = Message::where('trip_id', $trip->id)->where('sender_id', '!=', $this->id);
             if ($trip->driver_last_read_at) {
                 $query->where('created_at', '>', $trip->driver_last_read_at);
             }
             $count += $query->count();
-        });
+        }
 
-        // Unread as passenger
-        $this->bookings()->whereIn('status', ['confirmed', 'pending'])->get()->each(function($booking) use (&$count) {
-            $query = $booking->trip->messages()->where('sender_id', '!=', $this->id);
+        // 2. Unread as passenger (Fresh query)
+        foreach($this->bookings()->whereIn('status', ['confirmed', 'pending'])->get(['trip_id', 'last_read_at']) as $booking) {
+            $query = Message::where('trip_id', $booking->trip_id)->where('sender_id', '!=', $this->id);
             if ($booking->last_read_at) {
                 $query->where('created_at', '>', $booking->last_read_at);
             }
             $count += $query->count();
-        });
+        }
 
         return $count;
     }

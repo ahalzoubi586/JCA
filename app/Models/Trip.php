@@ -39,6 +39,7 @@ class Trip extends Model
         'recurrence_days' => 'array',
         'is_women_only' => 'boolean',
         'price_per_seat' => 'decimal:2',
+        'driver_last_read_at' => 'datetime',
     ];
 
     public function driver(): BelongsTo

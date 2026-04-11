@@ -126,10 +126,13 @@ export default function Show({ trip: tripData, userBooking, hadCancelledBooking,
             // Mark as read and sync unread count via Inertia (ONLY ONCE per trip visit)
             if (lastMarkedTripId.current !== trip.id) {
                 lastMarkedTripId.current = trip.id;
+                console.log('Marking trip as read:', trip.id);
                 router.post(route('chats.mark-read', trip.id), {}, {
                     preserveScroll: true,
                     preserveState: true,
-                    only: ['auth'] 
+                    only: ['auth'],
+                    onSuccess: () => console.log('Successfully marked as read'),
+                    onError: (err) => console.error('Failed to mark read', err)
                 });
             }
 

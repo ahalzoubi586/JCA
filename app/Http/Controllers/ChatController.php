@@ -80,8 +80,9 @@ class ChatController extends Controller
         $user = Auth::user();
         $now = now();
 
-        if ($trip->driver_id === $user->id) {
-            $trip->update(['driver_last_read_at' => $now]);
+        if ($trip->driver_id == $user->id) {
+            $trip->driver_last_read_at = $now;
+            $trip->save();
         } else {
             $booking = Booking::where('trip_id', $trip->id)
                 ->where('passenger_id', $user->id)
@@ -89,7 +90,8 @@ class ChatController extends Controller
                 ->first();
             
             if ($booking) {
-                $booking->update(['last_read_at' => $now]);
+                $booking->last_read_at = $now;
+                $booking->save();
             }
         }
 

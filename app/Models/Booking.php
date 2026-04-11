@@ -30,6 +30,7 @@ class Booking extends Model
         'confirmed_at' => 'datetime',
         'cancelled_at' => 'datetime',
         'seats_count'  => 'integer',
+        'last_read_at' => 'datetime',
     ];
 
     // ─── Relations ─────────────────────────────────────────────────
