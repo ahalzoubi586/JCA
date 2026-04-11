@@ -547,7 +547,14 @@ export default function Show({ trip: tripData, userBooking, hadCancelledBooking,
                                 <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow border dark:border-gray-700">
                                     <h3 className="font-bold text-gray-900 dark:text-white mb-2">احجز مقعدك</h3>
                                     
-                                    {hadCancelledBooking &                                    <form onSubmit={submitBooking} className="space-y-4">
+                                    {hadCancelledBooking && (
+                                        <div className="mb-4 p-2 bg-rose-50 dark:bg-rose-900/10 border border-rose-100 dark:border-rose-900/30 rounded-lg flex items-center gap-2">
+                                            <span className="text-xl">⚠️</span>
+                                            <p className="text-[10px] font-black text-rose-600 dark:text-rose-400">لقد قمت بإلغاء حجز سابق لهذه الرحلة. يمكنك الحجز مرة أخرى الآن.</p>
+                                        </div>
+                                    )}
+
+                                    <form onSubmit={submitBooking} className="space-y-4">
                                         <div>
                                             <div className="flex justify-between items-center mb-1">
                                                 <label className="block text-sm text-gray-700 dark:text-gray-300 font-medium">عدد المقاعد</label>
