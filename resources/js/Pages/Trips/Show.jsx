@@ -75,6 +75,7 @@ export default function Show({ trip: tripData, userBooking, hadCancelledBooking,
 
     // Chat Form & State
     const [messages, setMessages] = useState(initialMessages || []);
+    const [activeUsers, setActiveUsers] = useState([]);
     const [chatInput, setChatInput] = useState('');
     const chatBoxRef = useRef(null);
 
