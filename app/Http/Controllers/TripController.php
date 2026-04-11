@@ -73,12 +73,20 @@ class TripController extends Controller
                 ->first()
             : null;
 
+        $hadCancelled = Auth::check()
+            ? Booking::where('trip_id', $trip->id)
+                ->where('passenger_id', Auth::id())
+                ->where('status', 'cancelled')
+                ->exists()
+            : false;
+
         $isParticipant = $userBooking || $isDriver;
 
         return Inertia::render('Trips/Show', [
-            'trip'        => new TripResource($trip),
-            'userBooking' => $userBooking ? new BookingResource($userBooking) : null,
-            'messages'    => $isParticipant
+            'trip'                 => new TripResource($trip),
+            'userBooking'          => $userBooking ? new BookingResource($userBooking) : null,
+            'hadCancelledBooking'  => $hadCancelled,
+            'messages'             => $isParticipant
                 ? Message::where('trip_id', $trip->id)->with('sender')->get()
                 : [],
         ]);

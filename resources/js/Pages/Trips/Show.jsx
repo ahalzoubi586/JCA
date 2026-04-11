@@ -60,7 +60,7 @@ const Countdown = ({ targetDate }) => {
     );
 };
 
-export default function Show({ trip: tripData, userBooking, messages: initialMessages }) {
+export default function Show({ trip: tripData, userBooking, hadCancelledBooking, messages: initialMessages }) {
     const { auth } = usePage().props;
     const trip = tripData.data || tripData;
     const booking = userBooking ? (userBooking.data || userBooking) : null;
@@ -379,7 +379,15 @@ export default function Show({ trip: tripData, userBooking, messages: initialMes
                                 </div>
                             ) : trip.status === 'active' && trip.remaining_seats > 0 ? (
                                 <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow border dark:border-gray-700">
-                                    <h3 className="font-bold text-gray-900 dark:text-white mb-4">احجز مقعدك</h3>
+                                    <h3 className="font-bold text-gray-900 dark:text-white mb-2">احجز مقعدك</h3>
+                                    
+                                    {hadCancelledBooking && (
+                                        <div className="mb-4 p-2 bg-rose-50 dark:bg-rose-900/10 border border-rose-100 dark:border-rose-900/30 rounded-lg flex items-center gap-2">
+                                            <span className="text-xl">⚠️</span>
+                                            <p className="text-[10px] font-black text-rose-600 dark:text-rose-400">لقد قمت بإلغاء حجز سابق لهذه الرحلة. يمكنك الحجز مرة أخرى الآن.</p>
+                                        </div>
+                                    )}
+
                                     <form onSubmit={submitBooking} className="space-y-4">
                                         <div>
                                             <label className="block text-sm text-gray-700 dark:text-gray-300 font-medium mb-1">المقاعد</label>
