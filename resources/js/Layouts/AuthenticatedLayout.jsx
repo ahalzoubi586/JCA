@@ -141,6 +141,9 @@ export default function AuthenticatedLayout({ header, children }) {
                                 {user.roles?.includes('admin') && (
                                     <NavLink href={route('admin.index')} active={route().current('admin.*')}>الإدارة</NavLink>
                                 )}
+                                {(user.roles?.includes('tracker') || user.roles?.includes('admin')) && (
+                                    <NavLink href={route('tracker.index')} active={route().current('tracker.*')}>📍 المراقب</NavLink>
+                                )}
                             </div>
                         </div>
 

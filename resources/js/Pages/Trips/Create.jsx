@@ -26,6 +26,8 @@ export default function Create({ vehicles }) {
         recurrence_type: 'none',
         recurrence_days: [],
         recurrence_end_date: '',
+        from_governorate: 'Amman',
+        to_governorate: 'Amman',
     });
 
     const { auth } = usePage().props;
@@ -114,6 +116,16 @@ export default function Create({ vehicles }) {
                                         placeholder="مثال: الدوار السابع، عمان"
                                         error={errors.from_name}
                                     />
+                                    <Select 
+                                        label="المحافظة"
+                                        value={data.from_governorate}
+                                        onChange={e => setData('from_governorate', e.target.value)}
+                                        required
+                                    >
+                                        {['Amman', 'Irbid', 'Zarqa', 'Mafraq', 'Balqa', 'Madaba', 'Karak', 'Tafilah', 'Ma\'an', 'Aqaba', 'Jerash', 'Ajloun'].map(g => (
+                                            <option key={g} value={g}>{g}</option>
+                                        ))}
+                                    </Select>
                                     <div className="h-64 rounded-[2.5rem] overflow-hidden shadow-inner border dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
                                         <MapInput lat={data.from_lat} lng={data.from_lng} onSelect={(lat, lng) => { setData('from_lat', lat); setData('from_lng', lng); }} />
                                     </div>
@@ -128,6 +140,16 @@ export default function Create({ vehicles }) {
                                         placeholder="مثال: البوابة الشمالية للجامعة"
                                         error={errors.to_name}
                                     />
+                                    <Select 
+                                        label="المحافظة"
+                                        value={data.to_governorate}
+                                        onChange={e => setData('to_governorate', e.target.value)}
+                                        required
+                                    >
+                                        {['Amman', 'Irbid', 'Zarqa', 'Mafraq', 'Balqa', 'Madaba', 'Karak', 'Tafilah', 'Ma\'an', 'Aqaba', 'Jerash', 'Ajloun'].map(g => (
+                                            <option key={g} value={g}>{g}</option>
+                                        ))}
+                                    </Select>
                                     <div className="h-64 rounded-[2.5rem] overflow-hidden shadow-inner border dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
                                         <MapInput lat={data.to_lat} lng={data.to_lng} onSelect={(lat, lng) => { setData('to_lat', lat); setData('to_lng', lng); }} />
                                     </div>

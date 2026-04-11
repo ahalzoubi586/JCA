@@ -19,6 +19,7 @@ class Trip extends Model
 
     protected $fillable = [
         'driver_id', 'vehicle_id', 'from_name', 'to_name',
+        'from_governorate', 'to_governorate',
         'from_lat', 'from_lng', 'to_lat', 'to_lng',
         'departure_time', 'return_time', 'available_seats', 'booked_seats',
         'price_per_seat', 'is_women_only', 'status', 'recurrence_type',

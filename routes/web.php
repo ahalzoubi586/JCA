@@ -73,6 +73,13 @@ Route::middleware('auth')->group(function () {
         Route::get('/wallets',        [\App\Http\Controllers\AdminController::class, 'wallets'   ])->name('wallets');
         Route::post('/wallets/{user}/deposit', [\App\Http\Controllers\AdminController::class, 'walletDeposit'])->name('wallets.deposit');
     });
+
+    // ── Tracker ───────────────────────────────────────────────────────────────
+    Route::prefix('tracker')->name('tracker.')->middleware('role:tracker|admin')->group(function () {
+        Route::get('/', [\App\Http\Controllers\TrackerController::class, 'index'])->name('index');
+        Route::get('/search-user', [\App\Http\Controllers\TrackerController::class, 'searchUser'])->name('search-user');
+        Route::post('/users/{user}/recharge', [\App\Http\Controllers\TrackerController::class, 'recharge'])->name('recharge');
+    });
 });
 
 require __DIR__.'/auth.php';

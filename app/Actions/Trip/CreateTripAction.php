@@ -17,6 +17,8 @@ final class CreateTripAction
                 'vehicle_id'       => $data['vehicle_id'],
                 'from_name'        => $data['from_name'],
                 'to_name'          => $data['to_name'],
+                'from_governorate' => $data['from_governorate'] ?? null,
+                'to_governorate'   => $data['to_governorate'] ?? null,
                 'from_lat'         => $data['from_lat'],
                 'from_lng'         => $data['from_lng'],
                 'to_lat'           => $data['to_lat'],
