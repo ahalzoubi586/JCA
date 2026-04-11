@@ -120,8 +120,18 @@ export default function Show({ trip: tripData, userBooking, hadCancelledBooking,
         }
 
         if (window.Echo && auth.user && (booking || trip.driver.id === auth.user.id)) {
-            const channel = window.Echo.private(`trip.${trip.id}`);
-            channel.listen('MessageSent', (e) => {
+            const channel = window.Echo.join(`trip.${trip.id}`);
+            
+            channel.here((users) => {
+                setActiveUsers(users);
+            })
+            .joining((user) => {
+                setActiveUsers(prev => [...prev, user]);
+            })
+            .leaving((user) => {
+                setActiveUsers(prev => prev.filter(u => u.id !== user.id));
+            })
+            .listen('.MessageSent', (e) => {
                 if (e.user.id !== auth.user.id) {
                     setMessages(prev => [...prev, {
                         ...e,
@@ -134,7 +144,7 @@ export default function Show({ trip: tripData, userBooking, hadCancelledBooking,
             });
 
             return () => {
-                channel.stopListening('MessageSent');
+                window.Echo.leave(`trip.${trip.id}`);
             };
         }
     }, [trip.id, auth.user, booking]);
@@ -245,7 +255,19 @@ export default function Show({ trip: tripData, userBooking, hadCancelledBooking,
                         {/* Chat Box */}
                         {auth.user && (isPassengerActive || isDriver) && (
                             <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow border dark:border-gray-700">
-                                <h3 className="font-bold text-gray-900 dark:text-white mb-4">💬 شات الرحلة</h3>
+                                <h3 className="font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+                                    💬 شات الرحلة
+                                    {activeUsers.length > 0 && (
+                                        <div className="flex -space-x-2 rtl:space-x-reverse mr-auto">
+                                            {activeUsers.map(u => (
+                                                <div key={u.id} className="relative group">
+                                                    <img src={u.avatar_url} className="w-6 h-6 rounded-full border-2 border-white dark:border-gray-800 object-cover" title={u.name} />
+                                                    <span className="absolute bottom-0 right-0 w-2 h-2 bg-emerald-500 rounded-full border border-white"></span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </h3>
                                 <div ref={chatBoxRef} className="h-64 overflow-y-auto space-y-3 mb-4 p-2 bg-gray-50 dark:bg-gray-900 rounded-lg">
                                     {messages.map(msg => {
                                         const isMine = msg.sender_id === auth.user.id;

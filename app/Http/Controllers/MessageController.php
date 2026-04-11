@@ -25,7 +25,7 @@ class MessageController extends Controller
             'body'      => $request->body,
         ]);
 
-        broadcast(new NewMessageEvent($message->load('sender')))->toOthers();
+        broadcast(new \App\Events\MessageSent($message->load('sender')))->toOthers();
 
         return response()->json(new MessageResource($message));
     }

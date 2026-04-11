@@ -3,8 +3,8 @@
 use Illuminate\Support\Facades\Broadcast;
 use App\Broadcasting\TripChannel;
 
-// Trip presence channel — for group chat
-Broadcast::channel('trip.{tripId}', TripChannel::class);
+// Trip private channel for chat
+Broadcast::channel('trip.{trip}', TripChannel::class);
 
 // Private notification channel per user
 Broadcast::channel('notifications.{userId}', function ($user, $userId) {
