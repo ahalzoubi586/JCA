@@ -114,7 +114,9 @@ export default function Show({ trip: tripData, userBooking, hadCancelledBooking,
         };
     }, [trip]);
 
-    const lastMarkedTripId = useRef(null);
+    const markAsRead = (tripId) => {
+        axios.post(route('chats.mark-read', tripId)).catch(e => console.error(e));
+    };
 
     // Echo Chat Subscription
     useEffect(() => {
@@ -123,18 +125,12 @@ export default function Show({ trip: tripData, userBooking, hadCancelledBooking,
         }
 
         if (window.Echo && auth.user && (booking || trip.driver.id === auth.user.id)) {
-            // Mark as read and sync unread count via Inertia (ONLY ONCE per trip visit)
-            if (lastMarkedTripId.current !== trip.id) {
-                lastMarkedTripId.current = trip.id;
-                console.log('Marking trip as read:', trip.id);
-                router.post(route('chats.mark-read', trip.id), {}, {
-                    preserveScroll: true,
-                    preserveState: true,
-                    only: ['auth'],
-                    onSuccess: () => console.log('Successfully marked as read'),
-                    onError: (err) => console.error('Failed to mark read', err)
-                });
-            }
+            // Initial sync: Mark as read via Inertia to refresh header counter
+            router.post(route('chats.mark-read', trip.id), {}, {
+                preserveScroll: true,
+                preserveState: true,
+                only: ['auth'] 
+            });
 
             const channel = window.Echo.join(`trip.${trip.id}`);
             
@@ -156,6 +152,8 @@ export default function Show({ trip: tripData, userBooking, hadCancelledBooking,
                         created_at: new Date().toISOString(),
                         time_formatted: e.time
                     }]);
+                    // Quietly mark as read on the backend for incoming real-time messages
+                    markAsRead(trip.id);
                 }
             });
 
