@@ -295,10 +295,16 @@ export default function Show({ trip: tripData, userBooking, hadCancelledBooking,
                                         );
                                     })}
                                 </div>
-                                <form onSubmit={sendMessage} className="flex gap-3">
-                                    <input type="text" value={chatInput} onChange={e => setChatInput(e.target.value)} placeholder="اكتب رسالة..." className="flex-1 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:ring-violet-500" required />
-                                    <button type="submit" className="px-4 py-2 bg-violet-600 text-white flex-shrink-0 cursor-pointer rounded">إرسال</button>
-                                </form>
+                                {['completed', 'cancelled'].includes(trip.status) ? (
+                                    <div className="p-4 bg-gray-100 dark:bg-gray-900/50 rounded-lg text-center">
+                                        <p className="text-sm text-gray-500 font-bold">🔒 المحادثة مغلقة لهذه الرحلة</p>
+                                    </div>
+                                ) : (
+                                    <form onSubmit={sendMessage} className="flex gap-3">
+                                        <input type="text" value={chatInput} onChange={e => setChatInput(e.target.value)} placeholder="اكتب رسالة..." className="flex-1 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:ring-violet-500" required />
+                                        <button type="submit" className="px-4 py-2 bg-violet-600 text-white flex-shrink-0 cursor-pointer rounded">إرسال</button>
+                                    </form>
+                                )}
                             </div>
                         )}
                     </div>
@@ -349,6 +355,18 @@ export default function Show({ trip: tripData, userBooking, hadCancelledBooking,
                                     
                                     {trip.bookings && trip.bookings.length > 0 ? (
                                         <div className="space-y-4">
+                                            {/* Show Driver as first participant */}
+                                            <div className="flex items-center gap-3 p-3 rounded-xl border border-violet-100 dark:border-violet-900/30 bg-violet-50/50 dark:bg-violet-900/10">
+                                                <img src={trip.driver.avatar_url} className="w-9 h-9 rounded-full object-cover border-2 border-violet-200" alt="" />
+                                                <div className="flex-1">
+                                                    <p className="font-black text-xs text-violet-700 dark:text-violet-300 flex items-center gap-1">
+                                                        {trip.driver.name}
+                                                        <span className="bg-violet-600 text-white text-[8px] px-1 rounded">السائق 👑</span>
+                                                    </p>
+                                                    <p className="text-[9px] text-gray-500 mt-0.5">منظم الرحلة</p>
+                                                </div>
+                                            </div>
+
                                             {trip.bookings.map(b => (
                                                 <div key={b.id} className="text-right p-4 rounded-xl border dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50">
                                                     <div className="flex items-center gap-3 mb-3">
@@ -431,7 +449,10 @@ export default function Show({ trip: tripData, userBooking, hadCancelledBooking,
 
                                     <form onSubmit={submitBooking} className="space-y-4">
                                         <div>
-                                            <label className="block text-sm text-gray-700 dark:text-gray-300 font-medium mb-1">المقاعد</label>
+                                            <div className="flex justify-between items-center mb-1">
+                                                <label className="block text-sm text-gray-700 dark:text-gray-300 font-medium">عدد المقاعد</label>
+                                                <span className="text-[10px] text-gray-400 font-bold">(المقاعد للركاب فقط، السائق مستثنى)</span>
+                                            </div>
                                             <select value={data.seats_count} onChange={e => setData('seats_count', e.target.value)} className="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:ring-violet-500">
                                                 {[...Array(Math.min(trip.vehicle.seats_count || 4, trip.remaining_seats)).keys()].map(i => (
                                                     <option key={i+1} value={i+1}>{i+1} مقعد</option>

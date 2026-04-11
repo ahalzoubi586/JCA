@@ -76,7 +76,7 @@ export default function Create() {
                                     {errors.color && <p className="text-rose-500 text-[10px] font-bold mt-1 px-1">⚠️ {errors.color}</p>}
                                 </div>
                                 <div className="space-y-2 col-span-2 md:col-span-1">
-                                    <label className="block text-xs font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest px-1">المقاعد</label>
+                                    <label className="block text-xs font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest px-1">المقاعد (للركاب فقط)</label>
                                     <input 
                                         type="number" value={data.seats_count} onChange={e => setData('seats_count', e.target.value)} 
                                         min="2" max="8" 

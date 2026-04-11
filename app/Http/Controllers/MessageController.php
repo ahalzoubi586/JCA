@@ -17,6 +17,10 @@ class MessageController extends Controller
     {
         $this->authorizeParticipant($trip);
 
+        if (in_array($trip->status, ['completed', 'cancelled'])) {
+            return response()->json(['message' => 'لا يمكن إرسال رسائل لهذه الرحلة لأنها منتهية أو ملغاة.'], 403);
+        }
+
         $request->validate(['body' => 'required|string|max:500|min:1']);
 
         $message = Message::create([

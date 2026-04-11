@@ -196,7 +196,7 @@ export default function Create({ vehicles }) {
 
                                 <div className="md:col-span-3">
                                     <Input 
-                                        label="المقاعد المتاحة"
+                                        label="المقاعد المتاحة (للركاب فقط)"
                                         type="number" 
                                         min="1" 
                                         max={selectedVehicle?.seats_count || 4} 
