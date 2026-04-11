@@ -547,14 +547,7 @@ export default function Show({ trip: tripData, userBooking, hadCancelledBooking,
                                 <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow border dark:border-gray-700">
                                     <h3 className="font-bold text-gray-900 dark:text-white mb-2">احجز مقعدك</h3>
                                     
-                                    {hadCancelledBooking && (
-                                        <div className="mb-4 p-2 bg-rose-50 dark:bg-rose-900/10 border border-rose-100 dark:border-rose-900/30 rounded-lg flex items-center gap-2">
-                                            <span className="text-xl">⚠️</span>
-                                            <p className="text-[10px] font-black text-rose-600 dark:text-rose-400">لقد قمت بإلغاء حجز سابق لهذه الرحلة. يمكنك الحجز مرة أخرى الآن.</p>
-                                        </div>
-                                    )}
-
-                                    <form onSubmit={submitBooking} className="space-y-4">
+                                    {hadCancelledBooking &                                    <form onSubmit={submitBooking} className="space-y-4">
                                         <div>
                                             <div className="flex justify-between items-center mb-1">
                                                 <label className="block text-sm text-gray-700 dark:text-gray-300 font-medium">عدد المقاعد</label>
@@ -568,29 +561,52 @@ export default function Show({ trip: tripData, userBooking, hadCancelledBooking,
                                             {errors.seats_count && <p className="text-xs text-red-500 mt-1">{errors.seats_count}</p>}
                                         </div>
 
-                                        <div>
-                                            <label className="block text-sm text-gray-700 dark:text-gray-300 font-medium mb-1">الدفع</label>
-                                            <div className="grid grid-cols-3 gap-2">
-                                                {['cash', 'cliq', 'zaincash'].map(method => (
-                                                    <label key={method} className={`cursor-pointer rounded-lg border p-2 text-center transition-all ${data.payment_method === method ? 'border-violet-500 bg-violet-50 dark:bg-violet-900/20 text-violet-700 dark:text-violet-300' : 'border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400'}`}>
-                                                        <input type="radio" className="hidden" checked={data.payment_method === method} onChange={() => setData('payment_method', method)} value={method} />
-                                                        <span className="block text-xs font-bold mt-1 uppercase">{method}</span>
-                                                    </label>
-                                                ))}
+                                        <div className="p-3 bg-slate-50 dark:bg-slate-900/50 rounded-xl border dark:border-gray-700">
+                                            <div className="flex items-center justify-between mb-2">
+                                                <span className="text-xs text-gray-500">طريقة الدفع:</span>
+                                                <span className="text-xs font-black text-violet-600 bg-violet-100 dark:bg-violet-900/40 px-2 py-0.5 rounded-full">محفظة واصلني 💳</span>
+                                            </div>
+                                            <div className="flex items-center justify-between">
+                                                <span className="text-xs text-gray-500">رصيدك الحالي:</span>
+                                                <span className={`text-xs font-black ${auth.user.wallet.balance >= totalPrice ? 'text-emerald-600' : 'text-rose-500'}`}>
+                                                    {auth.user.wallet.balance} د.أ
+                                                </span>
+                                            </div>
+                                            {auth.user.wallet.balance < totalPrice && (
+                                                <div className="mt-2 text-center">
+                                                    <Link href={route('wallet.index')} className="text-[10px] text-violet-600 underline font-black">شحن المحفظة الآن</Link>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        <div className="flex items-start gap-2 p-2 bg-amber-50 dark:bg-amber-900/10 border border-amber-100 dark:border-amber-900/30 rounded-lg">
+                                            <span className="text-sm">🛡️</span>
+                                            <div>
+                                                <p className="text-[9px] font-black text-amber-700 dark:text-amber-300 leading-tight">
+                                                    نظام الأمان: سيتم حجز المبلغ في المحفظة ولا يتم تسليمه للسائق إلا بعد ركوبك الحقيقي وتواجدك في السيارة.
+                                                </p>
                                             </div>
                                         </div>
 
                                         <div className="p-3 bg-violet-50 dark:bg-violet-900/10 rounded-lg text-center">
-                                            <p className="text-xs text-gray-500 border-gray-100">المجموع</p>
+                                            <p className="text-xs text-gray-500 border-gray-100">سعر الحجز</p>
                                             <p className="text-2xl font-black text-violet-600 dark:text-violet-400">{totalPrice} د.أ</p>
                                         </div>
 
-                                        <button disabled={processing} type="submit" className="w-full text-center px-4 py-3 bg-violet-600 text-white rounded-lg hover:bg-violet-700 disabled:opacity-50">
-                                            تأكيد الحجز
+                                        <button 
+                                            disabled={processing || auth.user.wallet.balance < totalPrice} 
+                                            type="submit" 
+                                            className="w-full text-center px-4 py-3 bg-violet-600 text-white rounded-xl shadow-lg shadow-violet-600/20 hover:bg-violet-700 disabled:opacity-50 font-bold transition-all"
+                                        >
+                                            {auth.user.wallet.balance < totalPrice ? 'الرصيد غير كافٍ' : 'تأكيد الحجز والدفع'}
                                         </button>
+                                        
+                                        <div className="text-center">
+                                            <p className="text-[8px] text-gray-400">بالضغط على تأكيد، أنت توافق على شروط الإلغاء وحفظ حقوق السائق والركاب.</p>
+                                        </div>
                                     </form>
                                 </div>
-                            ) : (
+                             ) : (
                                 <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow border dark:border-gray-700 text-center">
                                     <p className="text-gray-500 dark:text-gray-400">هذه الرحلة ممتلئة أو غير متاحة.</p>
                                 </div>

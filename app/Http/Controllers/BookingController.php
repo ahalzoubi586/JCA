@@ -112,17 +112,30 @@ class BookingController extends Controller
 
     public function board(Trip $trip)
     {
-        $count = Booking::where('trip_id', $trip->id)
+        $bookings = Booking::where('trip_id', $trip->id)
             ->where('passenger_id', Auth::id())
             ->where('status', Booking::STATUS_CONFIRMED)
-            ->update(['status' => Booking::STATUS_BOARDED]);
+            ->get();
 
-        if ($count === 0) {
+        if ($bookings->isEmpty()) {
             return redirect()->route('trips.show', $trip)
-                ->with('error', '❌ لم يتم العثور على حجز مؤكد لك في هذه الرحلة.');
+                ->with('error', '❌ لا يوجد حجز مؤكد لك في هذه الرحلة حالياً.');
         }
 
+        DB::transaction(function () use ($bookings, $trip) {
+            foreach ($bookings as $booking) {
+                $booking->update(['status' => Booking::STATUS_BOARDED]);
+                
+                // Release funds to driver
+                $trip->driver->wallet->credit(
+                    $booking->total_price,
+                    "تحصيل حجز الراكب: {$booking->passenger->name} لرحلة #{$trip->id}",
+                    $booking
+                );
+            }
+        });
+
         return redirect()->route('trips.show', $trip)
-            ->with('success', '✅ تم إثبات صعودك للرحلة بنجاح! رحلة سعيدة 🚗');
+            ->with('success', '✅ تم إثبات صعودك للرحلة وتحويل المبلغ للسائق! رحلة سعيدة 🚗');
     }
 }

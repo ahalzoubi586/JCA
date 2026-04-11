@@ -29,9 +29,16 @@ final class BookTripAction
                 'waypoint_id'    => $data['waypoint_id'] ?? null,
                 'seats_count'    => $data['seats_count'],
                 'total_price'    => $lockedTrip->price_per_seat * $data['seats_count'],
-                'status'         => 'pending',
-                'payment_method' => $data['payment_method'],
+                'status'         => 'confirmed', // Auto-confirm since they paid
+                'payment_method' => 'wallet',
             ]);
+
+            // Debit Wallet (Money is now held in escrow by the platform)
+            $passenger->wallet->debit(
+                $booking->total_price, 
+                "حجز مقاعد في رحلة #{$lockedTrip->id}",
+                $booking
+            );
 
             // Atomic increment
             $lockedTrip->increment('booked_seats', $data['seats_count']);
@@ -61,6 +68,13 @@ final class BookTripAction
         if ($trip->driver_id === $passenger->id) {
             throw ValidationException::withMessages(['trip' => 'لا يمكنك حجز رحلتك الخاصة.']);
         }
+
+        // Validate Wallet Balance
+        $totalPrice = $trip->price_per_seat * $seats;
+        if (!$passenger->wallet || $passenger->wallet->balance < $totalPrice) {
+            throw ValidationException::withMessages(['wallet' => 'رصيد المحفظة غير كافٍ. يرجى الشحن للمتابعة.']);
+        }
+
         if ($trip->is_women_only && $passenger->gender !== 'female') {
             throw ValidationException::withMessages(['trip' => 'هذه الرحلة للسيدات فقط.']);
         }
