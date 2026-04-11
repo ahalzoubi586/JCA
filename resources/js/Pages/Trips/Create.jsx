@@ -146,7 +146,7 @@ export default function Create({ vehicles }) {
                                     label="التحرك الآن 🚀" 
                                     checked={data.leave_now} 
                                     onChange={(val) => setData('leave_now', val)} 
-                                    colorClass="bg-emerald-500"
+                                    color="emerald"
                                     className="!p-3 !bg-emerald-50 dark:!bg-emerald-900/10 border border-emerald-100 dark:border-emerald-800/50 rounded-2xl"
                                 />
                             </div>
@@ -236,7 +236,7 @@ export default function Create({ vehicles }) {
                                     checked={data.is_women_only}
                                     onChange={(val) => setData('is_women_only', val)}
                                     icon="👩‍✈️"
-                                    colorClass="bg-pink-500"
+                                    color="pink"
                                 />
                             </div>
                         )}
