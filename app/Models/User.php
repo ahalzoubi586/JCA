@@ -17,7 +17,7 @@ class User extends Authenticatable implements JWTSubject
     protected $fillable = [
         'name', 'email', 'password', 'phone', 'gender',
         'avatar', 'id_document', 'is_verified', 'rating_avg',
-        'rating_count', 'bio', 'city',
+        'rating_count', 'bio', 'city', 'show_phone_number',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -29,6 +29,7 @@ class User extends Authenticatable implements JWTSubject
             'password' => 'hashed',
             'is_verified' => 'boolean',
             'rating_avg' => 'decimal:2',
+            'show_phone_number' => 'boolean',
         ];
     }
 

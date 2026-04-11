@@ -305,6 +305,11 @@ export default function Show({ trip: tripData, userBooking, hadCancelledBooking,
                                 <div>
                                     <p className="font-bold text-gray-900 dark:text-white">{trip.driver.name}</p>
                                     <p className="text-xs text-amber-500 font-bold mt-1">★ {trip.driver.rating_avg} ({trip.driver.rating_count} تقييم)</p>
+                                    {trip.driver.phone && (
+                                        <p className="text-xs text-indigo-600 dark:text-indigo-400 font-black mt-2 flex items-center gap-1">
+                                            📞 {trip.driver.phone}
+                                        </p>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -342,7 +347,12 @@ export default function Show({ trip: tripData, userBooking, hadCancelledBooking,
                                                         <img src={b.passenger.avatar_url} className="w-10 h-10 rounded-full object-cover" alt="" />
                                                         <div>
                                                             <p className="font-bold text-sm dark:text-white">{b.passenger.name}</p>
-                                                            <p className="text-[10px] text-gray-500">{b.seats_count} مقاعد • {b.total_price} د.أ</p>
+                                                            <div className="flex flex-col gap-1 mt-1">
+                                                                <p className="text-[10px] text-gray-500">{b.seats_count} مقاعد • {b.total_price} د.أ</p>
+                                                                {b.passenger.phone && (
+                                                                    <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-black">📞 {b.passenger.phone}</p>
+                                                                )}
+                                                            </div>
                                                         </div>
                                                         <div className="mr-auto">
                                                             <Badge variant={b.status === 'confirmed' ? 'emerald' : b.status === 'pending' ? 'amber' : 'rose'}>
