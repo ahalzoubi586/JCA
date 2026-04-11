@@ -29,7 +29,7 @@ export default function Switch({ label, description, checked, onChange, icon, co
     return (
         <div className={`
             flex flex-col sm:flex-row items-center gap-6 p-6 rounded-[2rem] transition-all duration-300 border
-            ${checked ? activeTheme.bg : 'bg-gray-50 dark:bg-gray-900/50 border-gray-100 dark:border-gray-700/50'}
+            ${activeTheme.bg}
             ${className}
         `}>
             {icon && (
