@@ -41,6 +41,9 @@ class TripResource extends JsonResource
             'is_women_only'            => (bool) $this->is_women_only,
             'status'                   => $this->status,
             'status_label'             => $this->status_label,
+            'current_user_booking_status' => \Illuminate\Support\Facades\Auth::check() 
+                ? \App\Models\Booking::where('trip_id', $this->id)->where('passenger_id', \Illuminate\Support\Facades\Auth::id())->latest()->first()?->status 
+                : null,
 
             // Recurrence
             'recurrence_type'          => $this->recurrence_type,

@@ -22,7 +22,7 @@ class StoreTripRequest extends FormRequest
             'to_lat'          => 'required|numeric',
             'to_lng'          => 'required|numeric',
             'to_name'         => 'required|string|max:100',
-            'departure_time'  => 'required|date|after_or_equal:now',
+            'departure_time'  => 'required|date|after_or_equal:' . now()->subMinutes(5)->toDateTimeString(),
             'return_time'     => 'nullable|date|after:departure_time',
             'available_seats' => 'required|integer|min:1',
             'price_per_seat'  => 'required|numeric|min:0.5|max:50',

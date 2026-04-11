@@ -8,8 +8,14 @@ export default function TripCard({ trip, actionLabel, actionUrl, variant = 'pass
     const isDriverView = variant === 'driver';
 
     // Get status UI config
-    const rawStatus = trip.status;
-    const statusCfg = TRIP_STATUS_LABEL[rawStatus] || { label: trip.status_label || rawStatus, color: 'gray' };
+    const rawStatus = variant === 'passenger' && trip.current_user_booking_status === 'cancelled' 
+        ? 'cancelled' 
+        : trip.status;
+        
+    const statusCfg = TRIP_STATUS_LABEL[rawStatus] || { 
+        label: rawStatus === 'cancelled' ? 'ملغي' : (trip.status_label || rawStatus), 
+        color: rawStatus === 'cancelled' ? 'rose' : 'gray' 
+    };
 
     return (
         <div className={classNames(
