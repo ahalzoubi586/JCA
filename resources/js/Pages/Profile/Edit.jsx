@@ -6,7 +6,8 @@ import Input from '@/Components/UI/Input';
 import Button from '@/Components/UI/Button';
 import React, { useState } from 'react';
 
-export default function Edit({ mustVerifyEmail, status, auth }) {
+export default function Edit({ mustVerifyEmail, status }) {
+    const { auth } = usePage().props;
     const user = auth.user;
 
     return (

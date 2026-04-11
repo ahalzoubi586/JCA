@@ -14,6 +14,8 @@ class UserResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $initials = collect(explode(' ', $this->name))->map(fn($n) => mb_substr($n, 0, 1))->take(2)->join('');
+        
         return [
             'id'          => $this->id,
             'name'        => $this->name,
@@ -21,10 +23,14 @@ class UserResource extends JsonResource
             'phone'       => $this->phone,
             'role'        => $this->role,
             'gender'      => $this->gender,
-            'is_verified' => $this->is_verified,
-            'rating_avg'  => $this->rating_avg,
-            'avatar_url'  => $this->avatar_url ?? "https://ui-avatars.com/api/?name=" . urlencode($this->name) . "&background=6366f1&color=fff",
-            'roles'               => $this->getRoleNames(),
+            'is_verified' => (bool)$this->is_verified,
+            'rating_avg'  => (float)$this->rating_avg,
+            'rating_count'=> (int)($this->rating_count ?? 0),
+            'avatar_url'  => $this->avatar 
+                ? asset('storage/' . $this->avatar) 
+                : "https://ui-avatars.com/api/?name=" . urlencode($this->name) . "&background=6366f1&color=fff&size=128&bold=true",
+            'initials'    => $initials,
+            'is_driver'   => $this->isDriver() || $this->hasRole('driver') || $this->hasRole('admin'),
             'unread_notifications'=> $this->unread_notifications_count,
         ];
     }

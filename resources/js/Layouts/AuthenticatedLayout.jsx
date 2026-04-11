@@ -108,10 +108,10 @@ export default function AuthenticatedLayout({ header, children }) {
                                 <NavLink href={route('dashboard')} active={route().current('dashboard')}>الرئيسية</NavLink>
                                 <NavLink href={route('trips.index')} active={route().current('trips.*')}>الرحلات</NavLink>
                                 <NavLink href={route('my-bookings')} active={route().current('my-bookings')}>حجوزاتي</NavLink>
-                                {(String(user.role).toLowerCase() === 'driver' || String(user.role).toLowerCase() === 'both' || user.roles?.includes('admin')) && (
+                                {user.is_driver && (
                                     <NavLink href={route('my-trips')} active={route().current('my-trips')}>رحلاتي</NavLink>
                                 )}
-                                {(String(user.role).toLowerCase() === 'driver' || String(user.role).toLowerCase() === 'both' || user.roles?.includes('admin')) && (
+                                {user.is_driver && (
                                     <NavLink href={route('vehicles.index')} active={route().current('vehicles.*')}>مركباتي</NavLink>
                                 )}
                                 {user.roles?.includes('admin') && (
@@ -200,11 +200,11 @@ export default function AuthenticatedLayout({ header, children }) {
                         <ResponsiveNavLink href={route('dashboard')} active={route().current('dashboard')}>الرئيسية</ResponsiveNavLink>
                         <ResponsiveNavLink href={route('trips.index')} active={route().current('trips.*')}>الرحلات</ResponsiveNavLink>
                         <ResponsiveNavLink href={route('my-bookings')} active={route().current('my-bookings')}>حجوزاتي</ResponsiveNavLink>
-                        {(String(user.role).toLowerCase() === 'driver' || String(user.role).toLowerCase() === 'both' || user.roles?.includes('admin')) && (
+                        {user.is_driver && (
                             <ResponsiveNavLink href={route('my-trips')} active={route().current('my-trips')}>رحلاتي</ResponsiveNavLink>
                         )}
                         <ResponsiveNavLink href={route('wallet.index')} active={route().current('wallet.*')}>محفظتي</ResponsiveNavLink>
-                        {(String(user.role).toLowerCase() === 'driver' || String(user.role).toLowerCase() === 'both' || user.roles?.includes('admin')) && (
+                        {user.is_driver && (
                             <ResponsiveNavLink href={route('vehicles.index')} active={route().current('vehicles.*')}>مركباتي</ResponsiveNavLink>
                         )}
                         {user.roles?.includes('admin') && (
