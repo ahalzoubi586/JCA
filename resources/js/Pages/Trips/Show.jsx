@@ -114,6 +114,8 @@ export default function Show({ trip: tripData, userBooking, hadCancelledBooking,
         };
     }, [trip]);
 
+    const lastMarkedTripId = useRef(null);
+
     // Echo Chat Subscription
     useEffect(() => {
         if (chatBoxRef.current) {
@@ -121,13 +123,15 @@ export default function Show({ trip: tripData, userBooking, hadCancelledBooking,
         }
 
         if (window.Echo && auth.user && (booking || trip.driver.id === auth.user.id)) {
-            // Mark as read and sync unread count via Inertia
-            router.post(route('chats.mark-read', trip.id), {}, {
-                preserveScroll: true,
-                preserveState: true,
-                onSuccess: () => {}, // Handled by Inertia props
-                onError: (e) => console.error(e)
-            });
+            // Mark as read and sync unread count via Inertia (ONLY ONCE per trip visit)
+            if (lastMarkedTripId.current !== trip.id) {
+                lastMarkedTripId.current = trip.id;
+                router.post(route('chats.mark-read', trip.id), {}, {
+                    preserveScroll: true,
+                    preserveState: true,
+                    only: ['auth'] 
+                });
+            }
 
             const channel = window.Echo.join(`trip.${trip.id}`);
             
