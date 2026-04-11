@@ -41,6 +41,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/bookings/{booking}/payment',  [\App\Http\Controllers\BookingController::class, 'payment'       ])->name('bookings.payment');
     Route::post('/bookings/{booking}/payment', [\App\Http\Controllers\BookingController::class, 'processPayment'])->name('bookings.processPayment');
 
+    // ── Wallet ───────────────────────────────────────────────────────────────
+    Route::get('/wallet', [\App\Http\Controllers\WalletController::class, 'index'])->name('wallet.index');
+
     // ── Ratings ──────────────────────────────────────────────────────────────
     Route::post('bookings/{booking}/rate', [\App\Http\Controllers\BookingController::class, 'rate'])->name('bookings.rate');
 
