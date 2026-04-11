@@ -36,6 +36,9 @@ final class CreateTripAction
                 'status'           => 'active',
             ]);
 
+            // Broadcast to real-time channels
+            event(new \App\Events\TripCreatedEvent($trip));
+
             if (!empty($data['waypoints'])) {
                 foreach ($data['waypoints'] as $index => $wp) {
                     TripWaypoint::create([

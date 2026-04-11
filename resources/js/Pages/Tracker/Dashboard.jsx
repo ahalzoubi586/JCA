@@ -5,12 +5,30 @@ import Card from '@/Components/UI/Card';
 import Input from '@/Components/UI/Input';
 import Button from '@/Components/UI/Button';
 import Badge from '@/Components/UI/Badge';
+import { useEffect } from 'react';
 
-export default function Dashboard({ trips, governorate }) {
+export default function Dashboard({ trips: initialTrips, governorate }) {
+    const [tripsList, setTripsList] = useState(initialTrips);
     const [searchQuery, setSearchQuery] = useState('');
     const [foundUsers, setFoundUsers] = useState([]);
     const [selectedUser, setSelectedUser] = useState(null);
     const [isSearching, setIsSearching] = useState(false);
+
+    useEffect(() => {
+        const channel = window.Echo.channel(`governorate-${governorate}`);
+        channel.listen('.trip.created', (e) => {
+            setTripsList(prev => ({
+                ...prev,
+                data: [e.trip, ...prev.data],
+                total: prev.total + 1
+            }));
+            
+            // Optional: browser notification or simple alert
+            console.log("New trip in your governorate!", e.trip);
+        });
+
+        return () => channel.stopListening('.trip.created');
+    }, [governorate]);
 
     const { data, setData, post, processing, reset, errors } = useForm({
         amount: '',
@@ -132,7 +150,7 @@ export default function Dashboard({ trips, governorate }) {
                             <span className="w-2 h-8 bg-emerald-500 rounded-full"></span>
                             الرحلات النشطة في {governorate}
                         </h3>
-                        <Badge color="blue" className="!px-4">إجمالي: {trips.total}</Badge>
+                        <Badge color="blue" className="!px-4">إجمالي: {tripsList.total}</Badge>
                     </div>
 
                     <div className="bg-white dark:bg-gray-800 rounded-[2.5rem] shadow-xl border border-gray-100 dark:border-gray-700 overflow-hidden">
@@ -147,7 +165,7 @@ export default function Dashboard({ trips, governorate }) {
                                 </tr>
                             </thead>
                             <tbody className="divide-y dark:divide-gray-700">
-                                {trips.data.map(trip => (
+                                {tripsList.data.map(trip => (
                                     <tr key={trip.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors">
                                         <td className="px-6 py-4">
                                             <div className="flex items-center gap-3">
@@ -169,7 +187,7 @@ export default function Dashboard({ trips, governorate }) {
                                             </div>
                                         </td>
                                         <td className="px-6 py-4">
-                                            <p className="text-xs font-black text-gray-600 dark:text-gray-400">{trip.departure_time_formatted}</p>
+                                            <p className="text-xs font-black text-gray-600 dark:text-gray-400">{trip.departure_time || 'الآن'}</p>
                                         </td>
                                         <td className="px-6 py-4 text-left">
                                             <Link href={route('trips.show', trip.id)} className="text-xs font-black text-violet-600 hover:underline">عرض الخريطة</Link>
@@ -179,7 +197,7 @@ export default function Dashboard({ trips, governorate }) {
                             </tbody>
                         </table>
                         
-                        {trips.data.length === 0 && (
+                        {tripsList.data.length === 0 && (
                             <div className="py-20 text-center text-gray-400 font-bold italic">لا توجد رحلات مسجلة تحت نطاق محافظتك حالياً.</div>
                         )}
                     </div>
