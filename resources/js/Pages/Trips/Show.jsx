@@ -275,51 +275,113 @@ export default function Show({ trip: tripData, userBooking, hadCancelledBooking,
                             <div id="trip-map" className="h-64 rounded-xl z-0 mb-6 border dark:border-gray-600 relative"></div>
                         </div>
 
-                        {/* Chat Box */}
+                        {/* Premium Chat Interface */}
                         {auth.user && (isPassengerActive || isDriver) && (
-                            <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow border dark:border-gray-700">
-                                <h3 className="font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
-                                    💬 شات الرحلة
+                            <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl shadow-violet-500/10 border border-gray-100 dark:border-gray-700 overflow-hidden flex flex-col h-[500px]">
+                                {/* Chat Header */}
+                                <div className="p-4 bg-gradient-to-r from-violet-600 to-indigo-600 flex items-center justify-between">
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center text-xl">
+                                            💬
+                                        </div>
+                                        <div>
+                                            <h3 className="font-bold text-white text-sm">محادثة الرحلة</h3>
+                                            <p className="text-[10px] text-violet-100">تواصل مع السائق والركاب</p>
+                                        </div>
+                                    </div>
                                     {activeUsers.length > 0 && (
-                                        <div className="flex -space-x-2 rtl:space-x-reverse mr-auto">
-                                            {activeUsers.map(u => (
-                                                <div key={u.id} className="relative group">
-                                                    <img src={u.avatar_url} className="w-6 h-6 rounded-full border-2 border-white dark:border-gray-800 object-cover" title={u.name} />
-                                                    <span className="absolute bottom-0 right-0 w-2 h-2 bg-emerald-500 rounded-full border border-white"></span>
-                                                </div>
+                                        <div className="flex -space-x-2 rtl:space-x-reverse items-center bg-white/10 backdrop-blur-sm px-3 py-1.5 rounded-full border border-white/20">
+                                            <span className="text-[10px] text-white font-bold ml-2 italic">{activeUsers.length} متصل</span>
+                                            {activeUsers.slice(0, 3).map(u => (
+                                                <img key={u.id} src={u.avatar_url} className="w-5 h-5 rounded-full border border-white object-cover" title={u.name} />
                                             ))}
+                                            {activeUsers.length > 3 && <span className="text-[8px] text-white font-black mr-1">+{activeUsers.length - 3}</span>}
                                         </div>
                                     )}
-                                </h3>
-                                <div ref={chatBoxRef} className="h-64 overflow-y-auto space-y-3 mb-4 p-2 bg-gray-50 dark:bg-gray-900 rounded-lg">
-                                    {messages.map(msg => {
-                                        const isMine = msg.sender_id === auth.user.id;
-                                        return (
-                                            <div key={msg.id || Math.random()} className={`flex ${isMine ? 'justify-end' : 'justify-start'} items-end gap-2`}>
-                                                {!isMine && <img src={msg.sender.avatar_url || 'https://ui-avatars.com/api/?name=User'} className="w-7 h-7 rounded-lg object-cover" alt="Avatar"/>}
-                                                <div>
-                                                    {!isMine && <p className="text-xs text-gray-500 mb-1">{msg.sender.name}</p>}
-                                                    <div className={`px-3 py-2 rounded-xl text-sm max-w-xs ${isMine ? 'bg-violet-600 text-white rounded-br-none' : 'bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 rounded-bl-none'}`}>
-                                                        {msg.body}
-                                                    </div>
-                                                    <p className={`text-[10px] text-gray-500 mt-1 ${isMine ? 'text-left' : 'text-right'}`}>
-                                                        {msg.time_formatted || new Date(msg.created_at).toLocaleTimeString('ar-JO', {hour:'2-digit', minute:'2-digit'})}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        );
-                                    })}
                                 </div>
-                                {['completed', 'cancelled'].includes(trip.status) ? (
-                                    <div className="p-4 bg-gray-100 dark:bg-gray-900/50 rounded-lg text-center">
-                                        <p className="text-sm text-gray-500 font-bold">🔒 المحادثة مغلقة لهذه الرحلة</p>
-                                    </div>
-                                ) : (
-                                    <form onSubmit={sendMessage} className="flex gap-3">
-                                        <input type="text" value={chatInput} onChange={e => setChatInput(e.target.value)} placeholder="اكتب رسالة..." className="flex-1 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:ring-violet-500" required />
-                                        <button type="submit" className="px-4 py-2 bg-violet-600 text-white flex-shrink-0 cursor-pointer rounded">إرسال</button>
-                                    </form>
-                                )}
+
+                                {/* Messages Area */}
+                                <div ref={chatBoxRef} className="flex-1 overflow-y-auto p-6 space-y-6 bg-slate-50/50 dark:bg-gray-900/50 custom-scrollbar">
+                                    {messages.length === 0 ? (
+                                        <div className="h-full flex flex-col items-center justify-center text-center p-10 opacity-40">
+                                            <div className="text-5xl mb-4">👋</div>
+                                            <p className="text-sm font-bold text-gray-500">ابدأ المحادثة الآن!</p>
+                                            <p className="text-[10px] text-gray-400 mt-1">نسّق مع الركاب حول موعد التجمع أو نقطة اللقاء</p>
+                                        </div>
+                                    ) : (
+                                        messages.map((msg, idx) => {
+                                            const isMine = msg.sender_id === auth.user.id;
+                                            const showAvatar = idx === 0 || messages[idx-1].sender_id !== msg.sender_id;
+
+                                            return (
+                                                <div key={msg.id || idx} className={`flex ${isMine ? 'flex-row-reverse' : 'flex-row'} items-start gap-3 animate-in fade-in slide-in-from-bottom-2 duration-300`}>
+                                                    {/* Profile Pic Beside Message */}
+                                                    <div className={`flex-shrink-0 transition-opacity duration-300 ${showAvatar ? 'opacity-100' : 'opacity-0'}`}>
+                                                        <img 
+                                                            src={msg.sender.avatar_url || 'https://ui-avatars.com/api/?name=User'} 
+                                                            className="w-9 h-9 rounded-2xl object-cover ring-2 ring-white dark:ring-gray-800 shadow-sm" 
+                                                            alt=""
+                                                        />
+                                                    </div>
+                                                    
+                                                    <div className={`flex flex-col ${isMine ? 'items-end' : 'items-start'} max-w-[80%]`}>
+                                                        {showAvatar && !isMine && (
+                                                            <span className="text-[10px] font-black text-violet-600 dark:text-violet-400 mb-1 px-1">{msg.sender.name}</span>
+                                                        )}
+                                                        <div className={`relative px-4 py-2.5 rounded-2xl shadow-sm text-sm leading-relaxed ${
+                                                            isMine 
+                                                                ? 'bg-gradient-to-br from-violet-600 to-indigo-600 text-white rounded-tr-none' 
+                                                                : 'bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 border border-gray-100 dark:border-gray-700 rounded-tl-none'
+                                                        }`}>
+                                                            {msg.body}
+                                                        </div>
+                                                        <p className="text-[9px] text-gray-400 font-medium mt-1.5 flex items-center gap-1 px-1">
+                                                            {msg.time_formatted || new Date(msg.created_at).toLocaleTimeString('ar-JO', {hour:'2-digit', minute:'2-digit'})}
+                                                            {isMine && <span className="text-emerald-500">✓</span>}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            );
+                                        })
+                                    )}
+                                </div>
+
+                                {/* Input Area */}
+                                <div className="p-4 bg-white dark:bg-gray-800 border-t dark:border-gray-700">
+                                    {['completed', 'cancelled'].includes(trip.status) ? (
+                                        <div className="py-2 px-4 bg-gray-100 dark:bg-gray-900 rounded-xl text-center">
+                                            <p className="text-xs text-gray-500 font-black">🔒 المحادثة مغلقة لرحلة {trip.status_label}</p>
+                                        </div>
+                                    ) : (
+                                        <form onSubmit={sendMessage} className="relative flex items-center gap-2">
+                                            <div className="relative flex-1">
+                                                <input 
+                                                    type="text" 
+                                                    value={chatInput} 
+                                                    onChange={e => setChatInput(e.target.value)} 
+                                                    placeholder="اكتب رسالتك هنا..." 
+                                                    className="w-full pl-12 pr-4 py-3 bg-gray-50 dark:bg-gray-900 border-none rounded-2xl text-sm focus:ring-2 focus:ring-violet-500/20 dark:text-white transition-all placeholder:text-gray-400" 
+                                                    required 
+                                                />
+                                                <button 
+                                                    type="button" 
+                                                    className="absolute left-3 top-1/2 -translate-y-1/2 text-xl grayscale hover:grayscale-0 transition-all"
+                                                >
+                                                    😊
+                                                </button>
+                                            </div>
+                                            <button 
+                                                type="submit" 
+                                                className="w-12 h-12 bg-violet-600 hover:bg-violet-700 text-white rounded-2xl flex items-center justify-center shadow-lg shadow-violet-600/30 transition-all hover:scale-105 active:scale-95"
+                                            >
+                                                <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                                                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                                                </svg>
+                                            </button>
+                                        </form>
+                                    )}
+                                </div>
                             </div>
                         )}
                     </div>
