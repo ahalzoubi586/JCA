@@ -1,23 +1,14 @@
-import { useState, useRef, useCallback } from 'react';
-import Cropper from 'react-easy-crop';
-import getCroppedImg from '@/utils/cropImage';
+import { useState, useRef } from 'react';
+import FilerobotImageEditor, { TABS, TOOLS } from 'react-filerobot-image-editor';
 
 export default function DragDropZone({ onFileSelect, accept = "image/*", label = "قم برفع أو إسقاط الصورة هنا", error = null, preview = null, aspectRatio = null }) {
     const [isDragging, setIsDragging] = useState(false);
     const [localPreview, setLocalPreview] = useState(preview);
     const fileInputRef = useRef(null);
 
-    // Cropper States
-    const [isCropping, setIsCropping] = useState(false);
+    // Editor States
+    const [isEditing, setIsEditing] = useState(false);
     const [imageSrc, setImageSrc] = useState(null);
-    const [crop, setCrop] = useState({ x: 0, y: 0 });
-    const [zoom, setZoom] = useState(1);
-    const [rotation, setRotation] = useState(0);
-    const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
-
-    const onCropComplete = useCallback((croppedArea, croppedAreaPixels) => {
-        setCroppedAreaPixels(croppedAreaPixels);
-    }, []);
 
     const handleDragOver = (e) => {
         e.preventDefault();
@@ -47,7 +38,7 @@ export default function DragDropZone({ onFileSelect, accept = "image/*", label =
             return;
         }
 
-        // If not an image, or accept doesn't require image, pass directly
+        // If not an image, pass directly
         if (!file.type.startsWith('image/')) {
             onFileSelect(file);
             return;
@@ -55,37 +46,36 @@ export default function DragDropZone({ onFileSelect, accept = "image/*", label =
 
         const objectUrl = URL.createObjectURL(file);
         setImageSrc(objectUrl);
-        setIsCropping(true);
-        // Reset cropper controls
-        setCrop({ x: 0, y: 0 });
-        setZoom(1);
-        setRotation(0);
+        setIsEditing(true);
     };
 
-    const handleCropSave = async () => {
-        if (!imageSrc || !croppedAreaPixels) return;
-
+    const handleSave = async (editedImageObject) => {
         try {
-            const croppedFile = await getCroppedImg(imageSrc, croppedAreaPixels, rotation);
-            const objectUrl = URL.createObjectURL(croppedFile);
+            // Fetch base64 to convert to Blob -> File
+            const response = await fetch(editedImageObject.imageBase64);
+            const blob = await response.blob();
+            const ext = editedImageObject.extension || 'jpeg';
+            const filename = editedImageObject.name || `edited_image.${ext}`;
+            const file = new File([blob], filename, { type: `image/${ext}` });
+
+            const objectUrl = URL.createObjectURL(file);
             setLocalPreview(objectUrl);
-            onFileSelect(croppedFile);
-            setIsCropping(false);
+            onFileSelect(file);
+            setIsEditing(false);
         } catch (e) {
             console.error(e);
-            alert("حدث خطأ أثناء قص الصورة.");
+            alert("حدث خطأ أثناء حفظ الصورة المتعدلة.");
         }
     };
 
-    const handleCancelCrop = () => {
-        setIsCropping(false);
+    const handleClose = () => {
+        setIsEditing(false);
         setImageSrc(null);
-        // Reset the file input so they can pick the same file again if they want
         if (fileInputRef.current) fileInputRef.current.value = '';
     };
 
     return (
-        <div className="w-full">
+        <div className="w-full relative">
             <div 
                 className={`relative flex flex-col items-center justify-center w-full h-48 border-2 border-dashed rounded-2xl cursor-pointer transition-all ${
                     isDragging 
@@ -114,7 +104,7 @@ export default function DragDropZone({ onFileSelect, accept = "image/*", label =
                         <p className="mb-2 text-sm font-bold text-gray-700 dark:text-gray-300">
                             {label}
                         </p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">PNG, JPG or GIF (Max: 5MB)</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">PNG, JPG أو GIF (الحد الأقصى: 5MB)</p>
                     </div>
                 )}
                 
@@ -128,65 +118,41 @@ export default function DragDropZone({ onFileSelect, accept = "image/*", label =
             </div>
             {error && <p className="text-rose-500 text-xs mt-2 font-bold">{error}</p>}
 
-            {/* Cropper Modal Popup */}
-            {isCropping && imageSrc && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4">
-                    <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col h-[80vh]">
-                        {/* Header */}
-                        <div className="p-4 border-b dark:border-gray-700 flex justify-between items-center bg-gray-50 dark:bg-gray-900">
-                            <h3 className="font-bold text-lg dark:text-white">تعديل الصورة</h3>
-                            <button onClick={handleCancelCrop} className="text-gray-500 hover:text-rose-500">
-                                ✖
-                            </button>
-                        </div>
-
-                        {/* Cropper Area */}
-                        <div className="relative flex-1 bg-gray-900">
-                            <Cropper
-                                image={imageSrc}
-                                crop={crop}
-                                zoom={zoom}
-                                rotation={rotation}
-                                aspect={aspectRatio}
-                                onCropChange={setCrop}
-                                onRotationChange={setRotation}
-                                onCropComplete={onCropComplete}
-                                onZoomChange={setZoom}
-                            />
-                        </div>
-
-                        {/* Controls & Formatting */}
-                        <div className="p-6 bg-white dark:bg-gray-800 space-y-4">
-                            <div className="flex items-center gap-4">
-                                <label className="text-sm font-bold dark:text-gray-300 whitespace-nowrap">التقريب (Zoom)</label>
-                                <input 
-                                    type="range" 
-                                    min="1" max="3" step="0.1" 
-                                    value={zoom} 
-                                    onChange={(e) => setZoom(e.target.value)} 
-                                    className="w-full accent-violet-600"
-                                />
-                            </div>
-                            <div className="flex items-center gap-4">
-                                <label className="text-sm font-bold dark:text-gray-300 whitespace-nowrap">التدوير (Rotate)</label>
-                                <input 
-                                    type="range" 
-                                    min="0" max="360" step="1" 
-                                    value={rotation} 
-                                    onChange={(e) => setRotation(e.target.value)} 
-                                    className="w-full accent-violet-600"
-                                />
-                            </div>
-
-                            <div className="flex gap-3 pt-4 border-t dark:border-gray-700">
-                                <button onClick={handleCropSave} className="flex-1 bg-violet-600 hover:bg-violet-700 text-white font-bold py-3 rounded-xl transition">
-                                    قص وحفظ
-                                </button>
-                                <button onClick={handleCancelCrop} className="px-6 bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 font-bold py-3 rounded-xl transition">
-                                    إلغاء
-                                </button>
-                            </div>
-                        </div>
+            {/* Filerobot Editor Modal Popup */}
+            {isEditing && imageSrc && (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90">
+                    <div className="w-full h-full max-w-6xl max-h-screen relative shadow-2xl overflow-hidden flex flex-col bg-white dark:bg-gray-900 border dark:border-gray-700" dir="ltr">
+                        <FilerobotImageEditor
+                            source={imageSrc}
+                            onSave={handleSave}
+                            onClose={handleClose}
+                            annotationsCommon={{
+                                fill: '#7c3aed',
+                            }}
+                            theme={{
+                                palette: {
+                                    'bg-primary-active': '#ede9fe',
+                                    'accent-primary': '#7c3aed',
+                                    'accent-primary-hover': '#6d28d9',
+                                    'accent-primary-active': '#5b21b6',
+                                }
+                            }}
+                            tabsIds={[TABS.ADJUST, TABS.FINETUNE, TABS.FILTERS, TABS.ANNOTATE, TABS.WATERMARK]}
+                            defaultTabId={TABS.ADJUST}
+                            defaultToolId={TOOLS.CROP}
+                            Crop={{
+                                presetsItems: aspectRatio ? [
+                                    { titleKey: 'Custom Ratio', ratio: aspectRatio },
+                                    { titleKey: 'Free Crop', ratio: 0 }
+                                ] : [
+                                    { titleKey: 'Free Crop', ratio: 0 },
+                                    { titleKey: 'Square', ratio: 1 },
+                                    { titleKey: '16:9', ratio: 16 / 9 },
+                                    { titleKey: '4:3', ratio: 4 / 3 },
+                                ],
+                                autoBoundarySize: true,
+                            }}
+                        />
                     </div>
                 </div>
             )}
