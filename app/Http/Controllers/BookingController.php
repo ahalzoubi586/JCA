@@ -87,12 +87,12 @@ class BookingController extends Controller
 
         $request->validate([
             'payment_method' => 'required|in:cliq,zaincash',
-            'transaction_ref' => 'required|string|max:100',
+            'transaction_ref' => 'required|image|max:2048',
         ]);
 
         $booking->update([
             'payment_method'    => $request->payment_method,
-            'payment_reference' => $request->transaction_ref,
+            'payment_reference' => \App\Enums\ImageFolder::Payments->store($request->file('transaction_ref')),
             'status'            => 'pending', // Keeps it pending until driver confirms
         ]);
 

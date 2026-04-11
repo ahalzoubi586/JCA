@@ -29,7 +29,7 @@ class VehicleController extends Controller
         $data = $request->validated();
         
         if ($request->hasFile('image')) {
-            $data['image'] = $request->file('image')->store('vehicles', 'public');
+            $data['image'] = \App\Enums\ImageFolder::Vehicles->store($request->file('image'));
         }
         
         $data['user_id'] = Auth::id();
@@ -53,8 +53,10 @@ class VehicleController extends Controller
         $data = $request->validated();
 
         if ($request->hasFile('image')) {
-            if ($vehicle->image) Storage::disk('public')->delete($vehicle->image);
-            $data['image'] = $request->file('image')->store('vehicles', 'public');
+            if ($vehicle->image) {
+                \App\Enums\ImageFolder::Vehicles->delete($vehicle->image);
+            }
+            $data['image'] = \App\Enums\ImageFolder::Vehicles->store($request->file('image'));
         }
 
         $vehicle->update($data);

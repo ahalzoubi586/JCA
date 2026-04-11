@@ -1,5 +1,6 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
+import DragDropZone from '@/Components/UI/DragDropZone';
 
 export default function Create() {
     const { data, setData, post, processing, errors } = useForm({
@@ -62,8 +63,12 @@ export default function Create() {
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">صورة السيارة (اختياري)</label>
-                            <input type="file" onChange={e => setData('image', e.target.files[0])} className="block w-full text-sm text-gray-500 dark:text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-violet-50 file:text-violet-700 hover:file:bg-violet-100 dark:file:bg-violet-900/40 dark:file:text-violet-300" accept="image/*" />
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">صورة السيارة (اختياري)</label>
+                            <DragDropZone 
+                                onFileSelect={(file) => setData('image', file)}
+                                label="انقر أو اسحب لإرفاق صورة لمركبتك"
+                                error={errors.image}
+                            />
                         </div>
 
                         <div className="pt-4 flex gap-3">

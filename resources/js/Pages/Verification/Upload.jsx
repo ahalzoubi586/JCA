@@ -1,5 +1,6 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, useForm } from '@inertiajs/react';
+import DragDropZone from '@/Components/UI/DragDropZone';
 
 export default function Upload({ is_verified, has_document }) {
     const { data, setData, post, processing, errors } = useForm({
@@ -39,13 +40,12 @@ export default function Upload({ is_verified, has_document }) {
                                     <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">
                                         الوثيقة (JPG, PNG, أو PDF - حتى 5MB)
                                     </label>
-                                    <input
-                                        type="file"
-                                        accept=".jpg,.jpeg,.png,.pdf"
-                                        onChange={e => setData('id_document', e.target.files[0])}
-                                        className="block w-full text-sm text-gray-500 file:mr-4 file:py-3 file:px-6 file:rounded-xl file:border-0 file:text-sm file:font-bold file:bg-violet-50 file:text-violet-700 hover:file:bg-violet-100 dark:file:bg-violet-900/20 dark:file:text-violet-400 transition"
+                                    <DragDropZone 
+                                        onFileSelect={(file) => setData('id_document', file)}
+                                        label="اسحب أو انقر لرفع صورة واضحة للهوية"
+                                        accept=".jpg,.jpeg,.png,.pdf,image/*"
+                                        error={errors.id_document}
                                     />
-                                    {errors.id_document && <p className="text-rose-500 text-xs mt-1">{errors.id_document}</p>}
                                 </div>
 
                                 <div className="bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-800 rounded-xl p-4">

@@ -1,5 +1,6 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
+import DragDropZone from '@/Components/UI/DragDropZone';
 
 export default function Edit({ vehicle }) {
     const { data, setData, put, processing, errors } = useForm({
@@ -51,9 +52,13 @@ export default function Edit({ vehicle }) {
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">تغيير الصورة (اختياري)</label>
-                            {vehicle.image && <img src={`/storage/${vehicle.image}`} className="h-16 w-16 object-cover rounded-lg mb-2" alt="Current Image" />}
-                            <input type="file" onChange={e => setData('image', e.target.files[0])} className="block w-full text-sm text-gray-500 dark:text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-violet-50 file:text-violet-700 hover:file:bg-violet-100 dark:file:bg-violet-900/40 dark:file:text-violet-300" accept="image/*" />
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">تغيير الصورة (اختياري)</label>
+                            <DragDropZone 
+                                onFileSelect={(file) => setData('image', file)}
+                                label="انقر أو اسحب لإرفاق صورة جديدة للمركبة"
+                                preview={vehicle.image ? `/storage/${vehicle.image}` : null}
+                                error={errors.image}
+                            />
                         </div>
 
                         <div className="flex items-center">

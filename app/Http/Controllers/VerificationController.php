@@ -24,7 +24,7 @@ class VerificationController extends Controller
         ]);
 
         $user = Auth::user();
-        $path = $request->file('id_document')->store('id-documents/' . $user->id, 'local');
+        $path = \App\Enums\ImageFolder::IdDocuments->store($request->file('id_document'));
 
         $user->update([
             'id_document' => $path,
