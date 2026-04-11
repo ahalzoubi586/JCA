@@ -27,6 +27,10 @@ class VehicleController extends Controller
     public function store(StoreVehicleRequest $request)
     {
         $data = $request->validated();
+        if (isset($data['model_name'])) {
+            $data['model'] = $data['model_name'];
+            unset($data['model_name']);
+        }
         
         if ($request->hasFile('image')) {
             $data['image'] = \App\Enums\ImageFolder::Vehicles->store($request->file('image'));
@@ -51,6 +55,10 @@ class VehicleController extends Controller
     public function update(UpdateVehicleRequest $request, Vehicle $vehicle)
     {
         $data = $request->validated();
+        if (isset($data['model_name'])) {
+            $data['model'] = $data['model_name'];
+            unset($data['model_name']);
+        }
 
         if ($request->hasFile('image')) {
             if ($vehicle->image) {

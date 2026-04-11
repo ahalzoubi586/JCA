@@ -201,15 +201,34 @@ export default function Show({ trip: tripData, userBooking, messages: initialMes
                     <div className="space-y-6">
                         {/* Driver Card */}
                         <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow border dark:border-gray-700">
-                            <h3 className="text-sm text-gray-500 dark:text-gray-400 mb-4">السائق</h3>
+                            <h3 className="text-sm text-gray-500 dark:text-gray-400 mb-4 font-bold border-b dark:border-gray-700 pb-2">سائق الرحلة</h3>
                             <div className="flex items-center gap-3">
                                 <img src={trip.driver.avatar_url} className="w-14 h-14 rounded-2xl object-cover border border-gray-200 dark:border-gray-600" alt="Driver" />
                                 <div>
                                     <p className="font-bold text-gray-900 dark:text-white">{trip.driver.name}</p>
-                                    <p className="text-xs text-amber-500 font-bold mt-1">★ {trip.driver.rating_avg} ({trip.driver.rating_count})</p>
+                                    <p className="text-xs text-amber-500 font-bold mt-1">★ {trip.driver.rating_avg} ({trip.driver.rating_count} تقييم)</p>
                                 </div>
                             </div>
                         </div>
+
+                        {/* Vehicle Card */}
+                        {trip.vehicle && (
+                            <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow border dark:border-gray-700">
+                                <h3 className="text-sm text-gray-500 dark:text-gray-400 mb-4 font-bold border-b dark:border-gray-700 pb-2">المركبة</h3>
+                                <div className="flex items-center gap-4">
+                                    <div className="w-14 h-14 rounded-2xl bg-indigo-50 dark:bg-indigo-900/20 flex flex-shrink-0 items-center justify-center text-3xl">
+                                        🚘
+                                    </div>
+                                    <div>
+                                        <p className="font-black text-gray-900 dark:text-white text-lg leading-tight">{trip.vehicle.make} <span className="text-gray-500 font-medium">{trip.vehicle.model || trip.vehicle.model_name}</span></p>
+                                        <div className="mt-2 flex items-center gap-2">
+                                            <span className="px-2 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded text-xs tracking-widest font-mono border dark:border-gray-600">{trip.vehicle.plate_number}</span>
+                                            <span className="text-xs text-gray-400 px-2 border-r dark:border-gray-600">{trip.vehicle.color}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
 
                         {/* Booking Card */}
                         {auth.user ? (
