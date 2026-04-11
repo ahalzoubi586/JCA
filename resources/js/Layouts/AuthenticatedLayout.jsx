@@ -12,8 +12,13 @@ export default function AuthenticatedLayout({ header, children }) {
 
     const [showingNavigationDropdown, setShowingNavigationDropdown] = useState(false);
     const [flashMsg, setFlashMsg] = useState(null);
-    const [unreadCount, setUnreadCount] = useState(0);
+    const [unreadCount, setUnreadCount] = useState(user?.unread_notifications || 0);
     const [liveToast, setLiveToast] = useState(null);
+
+    // Sync unreadCount if user changes
+    useEffect(() => {
+        if (user) setUnreadCount(user.unread_notifications || 0);
+    }, [user?.unread_notifications]);
 
     // Flash message handling
     useEffect(() => {
@@ -26,18 +31,6 @@ export default function AuthenticatedLayout({ header, children }) {
         const timer = setTimeout(() => setFlashMsg(null), 5000);
         return () => clearTimeout(timer);
     }, [flashMsg]);
-
-    // Fetch initial unread count
-    useEffect(() => {
-        if (!user) return;
-        fetch('/api/notifications/unread-count', {
-            headers: { 'X-Requested-With': 'XMLHttpRequest' },
-            credentials: 'same-origin',
-        })
-            .then(r => r.json())
-            .then(d => setUnreadCount(d.count || 0))
-            .catch(() => {});
-    }, [user?.id]);
 
     // 🔴 Real-time: Listen for new notifications via Reverb WebSocket
     useEffect(() => {
