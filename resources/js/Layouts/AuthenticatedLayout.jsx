@@ -13,12 +13,16 @@ export default function AuthenticatedLayout({ header, children }) {
     const [showingNavigationDropdown, setShowingNavigationDropdown] = useState(false);
     const [flashMsg, setFlashMsg] = useState(null);
     const [unreadCount, setUnreadCount] = useState(user?.unread_notifications || 0);
+    const [unreadMessages, setUnreadMessages] = useState(user?.unread_messages || 0);
     const [liveToast, setLiveToast] = useState(null);
 
     // Sync unreadCount if user changes
     useEffect(() => {
-        if (user) setUnreadCount(user.unread_notifications || 0);
-    }, [user?.unread_notifications]);
+        if (user) {
+            setUnreadCount(user.unread_notifications || 0);
+            setUnreadMessages(user.unread_messages || 0);
+        }
+    }, [user?.unread_notifications, user?.unread_messages]);
 
     // Flash message handling
     useEffect(() => {
@@ -115,6 +119,22 @@ export default function AuthenticatedLayout({ header, children }) {
 
                         <div className="hidden sm:ms-6 sm:flex sm:items-center gap-2">
                             <ThemeToggle />
+                            
+                            {/* Messages icon with live badge */}
+                            <Link
+                                href={route('chats.index')}
+                                className="relative p-2 rounded-full text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition"
+                            >
+                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                                </svg>
+                                {unreadMessages > 0 && (
+                                    <span className="absolute -top-0.5 -right-0.5 bg-indigo-500 text-white text-[10px] font-black w-4 h-4 rounded-full flex items-center justify-center animate-pulse">
+                                        {unreadMessages > 9 ? '9+' : unreadMessages}
+                                    </span>
+                                )}
+                            </Link>
+
                             {/* Notification bell with live badge */}
                             <Link
                                 href={route('notifications.index')}
@@ -157,6 +177,9 @@ export default function AuthenticatedLayout({ header, children }) {
                                         <Dropdown.Link href={route('notifications.index')}>
                                             🔔 التنبيهات {unreadCount > 0 && <span className="bg-rose-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full mr-1">{unreadCount}</span>}
                                         </Dropdown.Link>
+                                        <Dropdown.Link href={route('chats.index')}>
+                                            💬 الرسائل {unreadMessages > 0 && <span className="bg-indigo-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full mr-1">{unreadMessages}</span>}
+                                        </Dropdown.Link>
                                         <Dropdown.Link href={route('logout')} method="post" as="button">🚪 خروج</Dropdown.Link>
                                     </Dropdown.Content>
                                 </Dropdown>
@@ -166,6 +189,14 @@ export default function AuthenticatedLayout({ header, children }) {
                         {/* Mobile menu button */}
                         <div className="-me-2 flex items-center sm:hidden gap-1">
                             <ThemeToggle />
+                            <Link href={route('chats.index')} className="relative p-2 text-gray-500">
+                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                                </svg>
+                                {unreadMessages > 0 && (
+                                    <span className="absolute top-0.5 right-0.5 bg-indigo-500 text-white text-[9px] font-black w-3.5 h-3.5 rounded-full flex items-center justify-center">{unreadMessages}</span>
+                                )}
+                            </Link>
                             <Link href={route('notifications.index')} className="relative p-2 text-gray-500">
                                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
@@ -217,6 +248,7 @@ export default function AuthenticatedLayout({ header, children }) {
                             <ResponsiveNavLink href={route('profile.edit')}>👤 حسابي</ResponsiveNavLink>
                             {!user.is_verified && <ResponsiveNavLink href={route('verify-id')}>🪪 توثيق الهوية</ResponsiveNavLink>}
                             <ResponsiveNavLink href={route('notifications.index')}>🔔 التنبيهات</ResponsiveNavLink>
+                            <ResponsiveNavLink href={route('chats.index')}>💬 الرسائل</ResponsiveNavLink>
                             <ResponsiveNavLink method="post" href={route('logout')} as="button">🚪 خروج</ResponsiveNavLink>
                         </div>
                     </div>

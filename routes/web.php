@@ -51,6 +51,10 @@ Route::middleware('auth')->group(function () {
     Route::post('trips/{trip}/messages', [\App\Http\Controllers\MessageController::class, 'store'])->name('messages.store');
     Route::get('trips/{trip}/messages',  [\App\Http\Controllers\MessageController::class, 'poll' ])->name('messages.poll');
 
+    // ── Chat/Messages Index ──────────────────────────────────────────────────
+    Route::get('/chats', [\App\Http\Controllers\ChatController::class, 'index'])->name('chats.index');
+    Route::post('/chats/{trip}/mark-read', [\App\Http\Controllers\ChatController::class, 'markRead'])->name('chats.mark-read');
+
     // ── Notifications ─────────────────────────────────────────────────────────
     Route::get( 'notifications',                         [\App\Http\Controllers\NotificationController::class, 'index'   ])->name('notifications.index');
     Route::post('notifications/{notification}/mark-read', [\App\Http\Controllers\NotificationController::class, 'markRead'])->name('notifications.mark-read');

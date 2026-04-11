@@ -121,6 +121,9 @@ export default function Show({ trip: tripData, userBooking, hadCancelledBooking,
         }
 
         if (window.Echo && auth.user && (booking || trip.driver.id === auth.user.id)) {
+            // Mark as read
+            axios.post(route('chats.mark-read', trip.id)).catch(e => console.error(e));
+
             const channel = window.Echo.join(`trip.${trip.id}`);
             
             channel.here((users) => {

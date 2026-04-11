@@ -98,6 +98,31 @@ class User extends Authenticatable implements JWTSubject
         return $this->notifications()->whereNull('read_at')->count();
     }
 
+    public function getUnreadMessagesCountAttribute(): int
+    {
+        $count = 0;
+        
+        // Unread as driver
+        $this->tripsAsDriver->each(function($trip) use (&$count) {
+            $query = $trip->messages()->where('sender_id', '!=', $this->id);
+            if ($trip->driver_last_read_at) {
+                $query->where('created_at', '>', $trip->driver_last_read_at);
+            }
+            $count += $query->count();
+        });
+
+        // Unread as passenger
+        $this->bookings()->whereIn('status', ['confirmed', 'pending'])->get()->each(function($booking) use (&$count) {
+            $query = $booking->trip->messages()->where('sender_id', '!=', $this->id);
+            if ($booking->last_read_at) {
+                $query->where('created_at', '>', $booking->last_read_at);
+            }
+            $count += $query->count();
+        });
+
+        return $count;
+    }
+
     public function getJWTIdentifier()
     {
         return $this->getKey();

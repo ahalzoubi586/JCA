@@ -71,6 +71,11 @@ class Trip extends Model
         return $this->hasMany(Message::class)->orderBy('created_at');
     }
 
+    public function latestMessage()
+    {
+        return $this->hasOne(Message::class)->latestOfMany();
+    }
+
     public function getRemainingSeatsAttribute(): int
     {
         return $this->available_seats - $this->booked_seats;

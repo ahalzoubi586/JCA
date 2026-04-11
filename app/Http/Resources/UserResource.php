@@ -36,6 +36,7 @@ class UserResource extends JsonResource
             'bio'         => $this->bio,
             'roles'       => $this->getRoleNames(),
             'unread_notifications'=> $this->unread_notifications_count,
+            'unread_messages'     => $this->unread_messages_count,
         ];
     }
 }
