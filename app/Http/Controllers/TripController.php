@@ -67,7 +67,10 @@ class TripController extends Controller
         }
 
         $userBooking = Auth::check()
-            ? Booking::where('trip_id', $trip->id)->where('passenger_id', Auth::id())->first()
+            ? Booking::where('trip_id', $trip->id)
+                ->where('passenger_id', Auth::id())
+                ->whereIn('status', ['pending', 'confirmed'])
+                ->first()
             : null;
 
         $isParticipant = $userBooking || $isDriver;

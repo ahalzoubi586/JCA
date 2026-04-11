@@ -26,8 +26,9 @@ class StoreBookingRequest extends FormRequest
 
     public function rules(): array
     {
+        $trip = $this->route('trip');
         return [
-            'seats_count'    => 'required|integer|min:1|max:4',
+            'seats_count'    => 'required|integer|min:1|max:' . ($trip->remaining_seats ?? 4),
             'payment_method' => 'required|in:cash,cliq,zaincash',
             'waypoint_id'    => 'nullable|exists:trip_waypoints,id',
         ];

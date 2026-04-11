@@ -51,6 +51,11 @@ const Countdown = ({ targetDate }) => {
                 <span className="text-xl font-black text-gray-900 dark:text-white leading-none">{timeLeft.minutes}</span>
                 <span className="text-[10px] text-gray-400 font-bold">دقيقة</span>
             </div>
+            <span className="text-gray-300">:</span>
+            <div className="flex flex-col">
+                <span className="text-xl font-black text-gray-900 dark:text-white leading-none">{timeLeft.seconds}</span>
+                <span className="text-[10px] text-gray-400 font-bold">ثانية</span>
+            </div>
         </div>
     );
 };
@@ -379,7 +384,7 @@ export default function Show({ trip: tripData, userBooking, messages: initialMes
                                         <div>
                                             <label className="block text-sm text-gray-700 dark:text-gray-300 font-medium mb-1">المقاعد</label>
                                             <select value={data.seats_count} onChange={e => setData('seats_count', e.target.value)} className="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:ring-violet-500">
-                                                {[...Array(Math.min(3, trip.remaining_seats)).keys()].map(i => (
+                                                {[...Array(Math.min(trip.vehicle.seats_count || 4, trip.remaining_seats)).keys()].map(i => (
                                                     <option key={i+1} value={i+1}>{i+1} مقعد</option>
                                                 ))}
                                             </select>

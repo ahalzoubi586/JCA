@@ -12,7 +12,7 @@ class StoreVehicleRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return Auth::check() && in_array(Auth::user()->role, ['driver', 'both']);
+        return Auth::check() && Auth::user()->isDriver();
     }
 
     /**
