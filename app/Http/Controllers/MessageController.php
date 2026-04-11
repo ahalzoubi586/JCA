@@ -29,7 +29,22 @@ class MessageController extends Controller
             'body'      => $request->body,
         ]);
 
-        broadcast(new \App\Events\MessageSent($message->load('sender')))->toOthers();
+        $message->load(['sender', 'trip']);
+
+        // 1. Live presence broadcast (to those currently on the chat page)
+        broadcast(new \App\Events\MessageSent($message))->toOthers();
+
+        // 2. Global notification broadcast (to participants not on the chat page)
+        $participants = $trip->bookings()
+            ->whereIn('status', ['confirmed', 'pending'])
+            ->pluck('passenger_id')
+            ->push($trip->driver_id)
+            ->reject(fn($id) => $id == Auth::id())
+            ->unique();
+
+        foreach($participants as $recipientId) {
+            broadcast(new \App\Events\NewMessageNotification($message, $recipientId))->toOthers();
+        }
 
         return response()->json(new MessageResource($message));
     }

@@ -43,7 +43,6 @@ export default function AuthenticatedLayout({ header, children }) {
         const channel = window.Echo.private(`notifications.${user.id}`);
         channel.listen('.new-notification', (e) => {
             setUnreadCount(c => c + 1);
-            // Show a live toast popup
             setLiveToast({
                 emoji: e.type === 'new_booking' ? '🎫' : e.type === 'booking_confirmed' ? '✅' : '🔔',
                 text: e.type === 'new_booking'
@@ -51,8 +50,26 @@ export default function AuthenticatedLayout({ header, children }) {
                     : e.type === 'booking_confirmed'
                     ? 'تم تأكيد حجزك!'
                     : 'لديك إشعار جديد',
+                href: route('notifications.index')
             });
             setTimeout(() => setLiveToast(null), 5000);
+        });
+
+        channel.listen('.new-message', (e) => {
+            // Check if user is already on the trip page
+            const currentPath = window.location.pathname;
+            const tripPath = `/trips/${e.trip_id}`;
+            const isCurrentlyInThisChat = currentPath === tripPath || currentPath.endsWith(tripPath);
+
+            if (!isCurrentlyInThisChat) {
+                setUnreadMessages(c => c + 1);
+                setLiveToast({
+                    emoji: '💬',
+                    text: `رسالة جديدة من ${e.sender_name} (${e.trip_name})`,
+                    href: route('trips.show', e.trip_id)
+                });
+                setTimeout(() => setLiveToast(null), 6000);
+            }
         });
 
         return () => {
@@ -83,8 +100,8 @@ export default function AuthenticatedLayout({ header, children }) {
                 <div className="fixed top-16 right-4 z-50 flex items-center gap-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-xl rounded-2xl px-5 py-4 max-w-sm animate-slide-in">
                     <span className="text-2xl">{liveToast.emoji}</span>
                     <div>
-                        <p className="font-bold text-sm text-gray-900 dark:text-white">{liveToast.text}</p>
-                        <Link href={route('notifications.index')} className="text-xs text-violet-600 hover:underline" onClick={() => setUnreadCount(0)}>عرض التنبيهات</Link>
+                        <p className="font-bold text-sm text-gray-900 dark:text-white leading-tight">{liveToast.text}</p>
+                        <Link href={liveToast.href} className="text-xs text-violet-600 hover:underline font-black mt-1 inline-block">🔗 عرض التفاصيل</Link>
                     </div>
                     <button onClick={() => setLiveToast(null)} className="mr-auto text-gray-400 hover:text-gray-600">✕</button>
                 </div>
