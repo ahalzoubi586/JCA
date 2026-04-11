@@ -17,7 +17,7 @@ export default function Create({ vehicles }) {
         to_name: '',
         to_lat: 31.9539,
         to_lng: 35.9106,
-        departure_date: new Date().toISOString().split('T')[0],
+        departure_date: new Date().toLocaleDateString('en-CA'),
         departure_time_input: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
         leave_now: false,
         available_seats: 4,
@@ -32,7 +32,7 @@ export default function Create({ vehicles }) {
             const now = new Date();
             setData({
                 ...data,
-                departure_date: now.toISOString().split('T')[0],
+                departure_date: now.toLocaleDateString('en-CA'),
                 departure_time_input: now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
             });
         }
@@ -155,7 +155,7 @@ export default function Create({ vehicles }) {
                                 <Input 
                                     label="تاريخ الانطلاق"
                                     type="date"
-                                    min={new Date().toISOString().split('T')[0]}
+                                    min={new Date().toLocaleDateString('en-CA')} // YYYY-MM-DD local
                                     value={data.departure_date} 
                                     onChange={e => setData('departure_date', e.target.value)} 
                                     required={!data.leave_now} 
